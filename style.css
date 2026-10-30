@@ -1,0 +1,28 @@
+:root { --fg:#1d1d1f; --muted:#5f6368; --accent:#8a2b1e; --bg:#fbfaf7; --rule:#e4e0d8; }
+@media (prefers-color-scheme: dark) { :root { --fg:#ece9e3; --muted:#a8a39a; --accent:#e08a6f; --bg:#16150f; --rule:#34312a; } }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:17px/1.6 Georgia, "Iowan Old Style", "Times New Roman", serif; }
+header, main, footer { max-width: 760px; margin: 0 auto; padding: 0 16px; }
+header { padding-top: 28px; padding-bottom: 12px; border-bottom: 1px solid var(--rule); }
+.name { font-size: 1.6rem; color: var(--fg); text-decoration: none; letter-spacing: .01em; }
+nav { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 4px 18px; font: 15px/1.4 system-ui, -apple-system, sans-serif; }
+nav a { color: var(--muted); text-decoration: none; }
+nav a:hover, nav a[aria-current] { color: var(--accent); }
+main { padding-top: 24px; padding-bottom: 40px; }
+h1 { font-size: 1.8rem; font-weight: normal; margin: .2em 0 .6em; }
+h2 { font: 600 .85rem/1.4 system-ui, sans-serif; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 2em 0 .8em; }
+h3 { font-size: 1.1rem; margin: 0 0 .2em; }
+a { color: var(--accent); }
+.paper { margin-bottom: 1.6em; }
+.paper p { margin: .2em 0; }
+.authors, .venue { color: var(--muted); font-size: .95rem; }
+.links { font: 14px/1.5 system-ui, sans-serif; }
+.intro { display: flex; gap: 28px; align-items: flex-start; flex-wrap: wrap; }
+.intro h1 { margin-top: 0; }
+.portrait { border-radius: 4px; max-width: 100%; height: auto; }
+.intro > div { flex: 1 1 280px; }
+img.wide { max-width: 100%; height: auto; margin-top: .6em; border-radius: 4px; }
+ul.plain { list-style: none; padding: 0; }
+.button { display: inline-block; padding: 8px 16px; border: 1px solid var(--accent); border-radius: 4px; text-decoration: none; font: 15px system-ui, sans-serif; }
+footer { border-top: 1px solid var(--rule); padding-top: 14px; padding-bottom: 32px; color: var(--muted); font: 14px system-ui, sans-serif; }
+footer a { color: var(--muted); }
