@@ -273,7 +273,10 @@ async function startMic(){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ micRefused(); return; }
   let stream;
   try{ stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1}}); }
-  catch(e){ micRefused(); return; }
+  catch(e1){
+    try{ stream=await navigator.mediaDevices.getUserMedia({audio:true}); }
+    catch(e){ micRefused(e); return; }
+  }
   const AC=window.AudioContext||window.webkitAudioContext, ctx=new AC();
   const src=ctx.createMediaStreamSource(stream), proc=ctx.createScriptProcessor(4096,1,1), mute=ctx.createGain();
   mute.gain.value=0; src.connect(proc); proc.connect(mute); mute.connect(ctx.destination);
@@ -294,8 +297,15 @@ function stopMic(){
   $('mic').textContent='Listen with microphone'; $('mic').classList.remove('on');
   if(cur){ $('source').textContent='Live microphone, stopped.'; run(); }
 }
-function micRefused(){
-  $('msg').textContent='The microphone is not available here. Record the riffle with your voice recorder and load the file, or open this page from an https address and allow the microphone.';
+function micRefused(e){
+  const n=e&&e.name||'';
+  let m;
+  if(!window.isSecureContext) m='The microphone only works on an https address. This copy was opened as a local file. Open the hosted page instead, or load a recording.';
+  else if(n==='NotAllowedError'||n==='SecurityError') m='The browser blocked the microphone for this site. Tap the icon at the left of the address bar, open Permissions, set Microphone to Allow, then reload.';
+  else if(n==='NotFoundError') m='No microphone was found on this device.';
+  else if(n==='NotReadableError'||n==='AbortError') m='Another app is using the microphone. Close voice recorders, calls or assistants, then try again.';
+  else m='The microphone could not be started.';
+  $('msg').textContent=m+(n?' (Error: '+n+(e.message?', '+e.message:'')+')':'');
 }
 $('mic').onclick=()=>{ mic?stopMic():startMic(); };
 
