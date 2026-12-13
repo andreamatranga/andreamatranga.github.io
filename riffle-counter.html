@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Riffle counter</title>
+<meta name="claude:search" content="A tool that counts playing cards from the sound of riffling a deck. It listens through the microphone or reads an audio recording, detects each card's click, and shows the count per riffle with a plot of the clicks. Controls tune sensitivity, minimum gap and filter. Also an acoustic card counter or click counter.">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* layout: one narrow column, instrument readout on top, controls and trace below */
+:root{--bg:#f2f5f3;--panel:#ffffff;--ink:#15201c;--muted:#5d6b65;--line:#d3dbd7;--accent:#b3202a;--felt:#1f6b4f;--warn:#b56a00;
+--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;--sans:"IBM Plex Sans",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f1513;--panel:#18211e;--ink:#e6ece9;--muted:#96a69f;--line:#2b3833;--accent:#f0616a;--felt:#55ba91;--warn:#e0a040}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f1513;--panel:#18211e;--ink:#e6ece9;--muted:#96a69f;--line:#2b3833;--accent:#f0616a;--felt:#55ba91;--warn:#e0a040}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans)}
+main{max-width:640px;margin:0 auto;padding:20px 16px 48px;display:flex;flex-direction:column;gap:16px}
+button,.filebtn{font:600 15px var(--sans);color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 14px;cursor:pointer}
+button:focus-visible,.filebtn:focus-within,input:focus-visible,summary:focus-visible{outline:2px solid var(--felt);outline-offset:2px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+h1{font:600 22px/1.2 var(--sans);margin:0;text-wrap:balance}
+header p{margin:4px 0 0;color:var(--muted);font-size:14px}
+</style>
+<header>
+  <h1>Riffle counter</h1>
+  <p>Riffle a packet of cards off one thumb near the microphone. Each click is one card.</p>
+</header>
+
+<style>
+.readout{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap}
+#count{font:600 88px/0.9 var(--mono);font-variant-numeric:tabular-nums;color:var(--accent);min-width:2ch}
+.readout dl{margin:0;display:grid;grid-template-columns:auto auto;gap:2px 12px;font-size:14px}
+.readout dt{color:var(--muted)}
+.readout dd{margin:0;font-family:var(--mono);font-variant-numeric:tabular-nums}
+#source{margin:10px 0 0;font-size:13px;color:var(--muted)}
+#source b{color:var(--warn);font-weight:600}
+</style>
+<section class="panel" aria-live="polite">
+  <div class="readout">
+    <div id="count">–</div>
+    <dl>
+      <dt>Best of riffles</dt><dd id="best">–</dd>
+      <dt>Long gaps</dt><dd id="pairs">–</dd>
+      <dt>Duration</dt><dd id="dur">–</dd>
+      <dt>Rate</dt><dd id="rate">–</dd>
+    </dl>
+  </div>
+  <p id="source"></p>
+</section>
+
+<style>
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+#mic{background:var(--felt);border-color:var(--felt);color:#fff}
+#mic.on{background:var(--accent);border-color:var(--accent)}
+.filebtn{position:relative;display:inline-block}
+.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+#msg{margin:0;font-size:14px;color:var(--warn)}
+#msg:empty{display:none}
+</style>
+<section class="actions">
+  <button id="mic" type="button">Listen with microphone</button>
+  <label class="filebtn">Load a recording<input id="file" type="file" accept="audio/*,video/*"></label>
+  <button id="demo" type="button">Synthetic example</button>
+</section>
+<p id="msg" role="status"></p>
+
+<style>
+#chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+#chips button{font:600 13px var(--mono);padding:5px 9px}
+#chips button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+#plot{display:block;width:100%;height:150px}
+.legend{margin:8px 0 0;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 10px;vertical-align:-1px}
+</style>
+<section class="panel">
+  <div id="chips"></div>
+  <canvas id="plot"></canvas>
+  <p class="legend">Loudness over time for the selected riffle.<i style="background:var(--accent)"></i>counted click<i style="background:var(--warn)"></i>click after a long gap</p>
+</section>
+
+<style>
+.tune{display:grid;gap:12px}
+.tune label{display:grid;grid-template-columns:1fr auto;gap:2px 8px;font-size:14px}
+.tune output{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.tune input{grid-column:1/-1;width:100%;accent-color:var(--felt)}
+.tune small{grid-column:1/-1;color:var(--muted)}
+</style>
+<section class="panel tune">
+  <label for="sens">Threshold above background <output id="sensOut"></output>
+    <input id="sens" type="range" min="6" max="40" step="1" value="16">
+    <small>Lower counts quieter clicks. Raise it if background noise is being counted.</small></label>
+  <label for="gap">Minimum gap between cards <output id="gapOut"></output>
+    <input id="gap" type="range" min="0.5" max="10" step="0.25" value="2">
+    <small>Lower for fast riffles. Raise it if one click is counted twice.</small></label>
+  <label for="hp">Ignore sound below <output id="hpOut"></output>
+    <input id="hp" type="range" min="0.5" max="8" step="0.25" value="2">
+    <small>Card clicks are mostly high pitched. Voices and room rumble are low.</small></label>
+</section>
+
+<style>
+details{font-size:14px;color:var(--muted)}
+details ul{margin:8px 0 0;padding-left:20px}
+summary{cursor:pointer;color:var(--ink);font-weight:600}
+</style>
+<details>
+  <summary>Getting a good count</summary>
+  <ul>
+    <li>Riffle slowly and evenly, a second or more for a full deck, within a hand's width of the phone.</li>
+    <li>Two cards that release together sound like one click, so errors are nearly always undercounts. Riffle three or four times and trust the highest count.</li>
+    <li>A long gap is a click that arrived after about twice the usual wait. It may mark a stuck pair. This flag is a guess and has not been checked against real decks.</li>
+    <li>Leave a short pause between riffles so they are counted separately.</li>
+    <li>If the microphone button is refused, record the riffle with the phone's voice recorder and load the file here.</li>
+  </ul>
+</details>
+
+</main>
+<script>
+//CORE-START
+function highpass(x, sr, fc){
+  fc = Math.min(fc, sr*0.4);
+  const w = 2*Math.PI*fc/sr, c = Math.cos(w), al = Math.sin(w)/(2*0.7071);
+  const a0 = 1+al, b0 = (1+c)/2/a0, b1 = -(1+c)/a0, b2 = b0, a1 = -2*c/a0, a2 = (1-al)/a0;
+  const y = new Float32Array(x.length);
+  let x1=0,x2=0,y1=0,y2=0;
+  for(let i=0;i<x.length;i++){
+    const v = b0*x[i]+b1*x1+b2*x2-a1*y1-a2*y2;
+    x2=x1; x1=x[i]; y2=y1; y1=v; y[i]=v;
+  }
+  return y;
+}
+function median(a){ if(!a.length) return 0; const s=Array.from(a).sort((p,q)=>p-q); return s[s.length>>1]; }
+// Returns {env, dt, onsets:[{i,t,amp}], groups:[{a,b,count,dur,longGaps:Set}]}
+function analyze(x, sr, p){
+  const y = highpass(x, sr, p.hpHz);
+  const hop = Math.max(1, Math.round(sr*0.00025)), dt = hop/sr;
+  const n = Math.floor(y.length/hop), env = new Float32Array(n);
+  for(let k=0;k<n;k++){ let m=0; for(let j=k*hop, e=j+hop; j<e; j++){ const v=Math.abs(y[j]); if(v>m) m=v; } env[k]=m; }
+  // background level: 10th percentile of the envelope
+  const samp=[]; for(let k=0;k<n;k+=4) samp.push(env[k]); samp.sort((a,b)=>a-b);
+  const noise = Math.max(samp[Math.floor(samp.length*0.1)]||0, 1e-6);
+  const floor = noise*Math.pow(10, p.sensDb/20);
+  const decay = Math.exp(-dt/0.003), rise = 1.6, minGap = Math.max(1, Math.round(p.gapMs/1000/dt));
+  const look = Math.round(0.001/dt);
+  const onsets=[]; let f=0, last=-1e9;
+  for(let k=0;k<n;k++){
+    const e = env[k];
+    if(e>floor && e>f*rise && k-last>=minGap){
+      let amp=e; for(let j=k+1;j<=k+look && j<n;j++) if(env[j]>amp) amp=env[j];
+      onsets.push({i:k, t:k*dt, amp}); last=k;
+    }
+    f = Math.max(f*decay, e);
+  }
+  // riffles: runs of clicks with no pause longer than 120 ms, at least 5 clicks
+  const groups=[]; let a=0;
+  for(let k=1;k<=onsets.length;k++){
+    if(k===onsets.length || onsets[k].t-onsets[k-1].t>0.12){
+      if(k-a>=5){
+        const gaps=[]; for(let j=a+1;j<k;j++) gaps.push(onsets[j].t-onsets[j-1].t);
+        const med=median(gaps), longGaps=new Set();
+        if(k-a>=8) for(let j=a+1;j<k;j++) if(onsets[j].t-onsets[j-1].t>1.7*med) longGaps.add(j);
+        groups.push({a, b:k, count:k-a, dur:onsets[k-1].t-onsets[a].t, longGaps});
+      }
+      a=k;
+    }
+  }
+  return {env, dt, onsets, groups};
+}
+function synthRiffle(cards, sr){
+  let s=12345; const rnd=()=>{ s|=0; s=s+0x6D2B79F5|0; let t=Math.imul(s^s>>>15,1|s); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; };
+  const x=new Float32Array(Math.round(sr*1.5));
+  for(let i=0;i<x.length;i++) x[i]=(rnd()-0.5)*0.004+0.02*Math.sin(2*Math.PI*150*i/sr);
+  let t=0.35;
+  for(let c=0;c<cards;c++){
+    const amp=0.3+0.5*rnd(), i0=Math.round(t*sr), len=Math.round(sr*0.008);
+    for(let j=0;j<len && i0+j<x.length;j++) x[i0+j]+=amp*(rnd()*2-1)*Math.exp(-j/(sr*0.0012));
+    t+=0.011*(0.7+0.6*rnd());
+  }
+  return x;
+}
+//CORE-END
+
+const $=id=>document.getElementById(id);
+let cur=null, res=null, sel=-1, pinned=false;
+const params=()=>({sensDb:+$('sens').value, gapMs:+$('gap').value, hpHz:+$('hp').value*1000});
+function labels(){
+  $('sensOut').textContent=$('sens').value+' dB';
+  $('gapOut').textContent=(+$('gap').value).toFixed(2)+' ms';
+  $('hpOut').textContent=(+$('hp').value).toFixed(2)+' kHz';
+}
+function setData(x, sr, label, example){
+  cur={x,sr}; pinned=false;
+  $('source').innerHTML=(example?'<b>Example data.</b> ':'')+label;
+  run();
+}
+function run(){
+  labels(); if(!cur) return;
+  res=analyze(cur.x, cur.sr, params());
+  if(!pinned || sel>=res.groups.length) sel=res.groups.length-1;
+  render();
+}
+function render(){
+  const g=res.groups[sel];
+  $('count').textContent=g?g.count:'0';
+  $('best').textContent=res.groups.length?Math.max(...res.groups.map(q=>q.count))+' of '+res.groups.length:'–';
+  $('pairs').textContent=g?g.longGaps.size:'–';
+  $('dur').textContent=g?g.dur.toFixed(2)+' s':'–';
+  $('rate').textContent=g&&g.dur>0?Math.round((g.count-1)/g.dur)+' cards/s':'–';
+  const chips=$('chips'); chips.textContent='';
+  res.groups.forEach((q,k)=>{
+    const b=document.createElement('button'); b.type='button';
+    b.textContent='#'+(k+1)+' · '+q.count; b.setAttribute('aria-pressed', k===sel);
+    b.onclick=()=>{ sel=k; pinned=true; render(); };
+    chips.appendChild(b);
+  });
+  if(!res.groups.length){ const s=document.createElement('span'); s.textContent='No riffle found yet.'; s.style.color='var(--muted)'; s.style.fontSize='14px'; chips.appendChild(s); }
+  draw();
+}
+function draw(){
+  const cv=$('plot'), dpr=window.devicePixelRatio||1, W=cv.clientWidth, H=cv.clientHeight;
+  cv.width=W*dpr; cv.height=H*dpr;
+  const c=cv.getContext('2d'); c.scale(dpr,dpr); c.clearRect(0,0,W,H);
+  const cs=getComputedStyle(document.documentElement), col=n=>cs.getPropertyValue(n).trim();
+  c.strokeStyle=col('--line'); c.beginPath(); c.moveTo(0,H-18.5); c.lineTo(W,H-18.5); c.stroke();
+  if(!res) return;
+  const g=res.groups[sel], pad=Math.round(0.03/res.dt);
+  const i0=g?Math.max(0,res.onsets[g.a].i-pad):0, i1=g?Math.min(res.env.length,res.onsets[g.b-1].i+pad):res.env.length;
+  if(i1<=i0) return;
+  let mx=1e-9; for(let k=i0;k<i1;k++) if(res.env[k]>mx) mx=res.env[k];
+  const per=(i1-i0)/W, top=H-22;
+  c.fillStyle=col('--muted');
+  for(let px=0;px<W;px++){
+    let m=0; for(let k=Math.floor(i0+px*per), e=Math.max(k+1,Math.floor(i0+(px+1)*per)); k<e && k<i1; k++) if(res.env[k]>m) m=res.env[k];
+    const h=Math.sqrt(m/mx)*top; c.fillRect(px, H-19-h, 1, h);
+  }
+  if(!g) return;
+  for(let j=g.a;j<g.b;j++){
+    const px=(res.onsets[j].i-i0)/per;
+    c.fillStyle=g.longGaps.has(j)?col('--warn'):col('--accent');
+    c.fillRect(Math.round(px)-1, H-15, 2, 13);
+  }
+}
+['sens','gap','hp'].forEach(id=>$(id).addEventListener('input', run));
+window.addEventListener('resize', ()=>{ if(res) draw(); });
+
+// example
+function demo(){ stopMic(); $('msg').textContent=''; setData(synthRiffle(52,48000), 48000, 'A computer-generated riffle of 52 clicks, not a real deck.', true); }
+$('demo').onclick=demo;
+
+// recording file
+$('file').addEventListener('change', async ev=>{
+  const f=ev.target.files[0]; if(!f) return;
+  stopMic(); $('msg').textContent='';
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext, ctx=new AC();
+    const buf=await ctx.decodeAudioData(await f.arrayBuffer());
+    setData(buf.getChannelData(0).slice(), buf.sampleRate, 'Recording: '+f.name.replace(/[<>&]/g,''), false);
+    ctx.close();
+  }catch(e){ $('msg').textContent='This file could not be read as audio. Try an m4a, mp3 or wav recording.'; }
+  ev.target.value='';
+});
+
+// live microphone
+let mic=null;
+async function startMic(){
+  $('msg').textContent='';
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ micRefused(); return; }
+  let stream;
+  try{ stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1}}); }
+  catch(e){ micRefused(); return; }
+  const AC=window.AudioContext||window.webkitAudioContext, ctx=new AC();
+  const src=ctx.createMediaStreamSource(stream), proc=ctx.createScriptProcessor(4096,1,1), mute=ctx.createGain();
+  mute.gain.value=0; src.connect(proc); proc.connect(mute); mute.connect(ctx.destination);
+  const chunks=[]; let total=0;
+  const join=()=>{ const x=new Float32Array(total); let o=0; for(const ch of chunks){ x.set(ch,o); o+=ch.length; } return x; };
+  proc.onaudioprocess=e=>{ chunks.push(new Float32Array(e.inputBuffer.getChannelData(0))); total+=4096; if(total>ctx.sampleRate*60) stopMic(); };
+  const timer=setInterval(()=>{ if(total){ cur={x:join(),sr:ctx.sampleRate}; run(); } }, 300);
+  mic={stream,ctx,proc,timer};
+  pinned=false; cur=null; res=null;
+  $('source').textContent='Live microphone. Listening for up to 60 seconds.';
+  $('count').textContent='0'; $('chips').textContent='';
+  $('mic').textContent='Stop listening'; $('mic').classList.add('on');
+}
+function stopMic(){
+  if(!mic) return;
+  clearInterval(mic.timer); mic.proc.onaudioprocess=null; mic.proc.disconnect();
+  mic.stream.getTracks().forEach(t=>t.stop()); mic.ctx.close(); mic=null;
+  $('mic').textContent='Listen with microphone'; $('mic').classList.remove('on');
+  if(cur){ $('source').textContent='Live microphone, stopped.'; run(); }
+}
+function micRefused(){
+  $('msg').textContent='The microphone is not available here. Record the riffle with your voice recorder and load the file, or open this page from an https address and allow the microphone.';
+}
+$('mic').onclick=()=>{ mic?stopMic():startMic(); };
+
+demo();
+</script>
+</body>
+</html>
