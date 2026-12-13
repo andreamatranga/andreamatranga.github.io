@@ -93,9 +93,9 @@ header p{margin:4px 0 0;color:var(--muted);font-size:14px}
 .tune small{grid-column:1/-1;color:var(--muted)}
 </style>
 <section class="panel tune">
-  <label for="sens">Threshold above background <output id="sensOut"></output>
-    <input id="sens" type="range" min="6" max="40" step="1" value="16">
-    <small>Lower counts quieter clicks. Raise it if background noise is being counted.</small></label>
+  <label for="sens">Click stands out from nearby sound by <output id="sensOut"></output>
+    <input id="sens" type="range" min="6" max="30" step="0.5" value="12">
+    <small>Each click is compared with the rustle around it. Lower counts fainter clicks. Raise it if rustle is being counted.</small></label>
   <label for="gap">Minimum gap between cards <output id="gapOut"></output>
     <input id="gap" type="range" min="0.5" max="10" step="0.25" value="2">
     <small>Lower for fast riffles. Raise it if one click is counted twice.</small></label>
@@ -142,25 +142,29 @@ function analyze(x, sr, p){
   const hop = Math.max(1, Math.round(sr*0.00025)), dt = hop/sr;
   const n = Math.floor(y.length/hop), env = new Float32Array(n);
   for(let k=0;k<n;k++){ let m=0; for(let j=k*hop, e=j+hop; j<e; j++){ const v=Math.abs(y[j]); if(v>m) m=v; } env[k]=m; }
-  // background level: 10th percentile of the envelope
+  // global floor: 10 dB above the quietest tenth of the recording
   const samp=[]; for(let k=0;k<n;k+=4) samp.push(env[k]); samp.sort((a,b)=>a-b);
-  const noise = Math.max(samp[Math.floor(samp.length*0.1)]||0, 1e-6);
-  const floor = noise*Math.pow(10, p.sensDb/20);
-  const decay = Math.exp(-dt/0.003), rise = 1.6, minGap = Math.max(1, Math.round(p.gapMs/1000/dt));
-  const look = Math.round(0.001/dt);
-  const onsets=[]; let f=0, last=-1e9;
-  for(let k=0;k<n;k++){
-    const e = env[k];
-    if(e>floor && e>f*rise && k-last>=minGap){
-      let amp=e; for(let j=k+1;j<=k+look && j<n;j++) if(env[j]>amp) amp=env[j];
-      onsets.push({i:k, t:k*dt, amp}); last=k;
-    }
-    f = Math.max(f*decay, e);
+  const floor = Math.max(samp[Math.floor(samp.length*0.1)]||0, 1e-6)*3.16;
+  // local background: median of the envelope over 30 ms, so rustle between clicks is not counted
+  const step=8, half=Math.round(0.015/dt), nb=Math.ceil(n/step)+1, bg=new Float32Array(nb);
+  for(let q=0;q<nb;q++){
+    const c=q*step, w=env.slice(Math.max(0,c-half), Math.min(n,c+half+1)).sort();
+    bg[q]=w.length?w[w.length>>1]:0;
   }
-  // riffles: runs of clicks with no pause longer than 120 ms, at least 5 clicks
+  const K=Math.pow(10, p.sensDb/20), g=Math.max(1, Math.round(p.gapMs/1000/dt));
+  const onsets=[];
+  for(let k=0;k<n;k++){
+    const e=env[k];
+    if(e<=floor || e<=K*bg[Math.round(k/step)]) continue;
+    let top=true;
+    for(let j=Math.max(0,k-g);j<k && top;j++) if(env[j]>=e) top=false;
+    for(let j=k+1;j<=k+g && j<n && top;j++) if(env[j]>e) top=false;
+    if(top) onsets.push({i:k, t:k*dt, amp:e});
+  }
+  // riffles: runs of clicks with no pause longer than 200 ms, at least 5 clicks
   const groups=[]; let a=0;
   for(let k=1;k<=onsets.length;k++){
-    if(k===onsets.length || onsets[k].t-onsets[k-1].t>0.12){
+    if(k===onsets.length || onsets[k].t-onsets[k-1].t>0.2){
       if(k-a>=5){
         const gaps=[]; for(let j=a+1;j<k;j++) gaps.push(onsets[j].t-onsets[j-1].t);
         const med=median(gaps), longGaps=new Set();
@@ -283,7 +287,7 @@ async function startMic(){
   const chunks=[]; let total=0;
   const join=()=>{ const x=new Float32Array(total); let o=0; for(const ch of chunks){ x.set(ch,o); o+=ch.length; } return x; };
   proc.onaudioprocess=e=>{ chunks.push(new Float32Array(e.inputBuffer.getChannelData(0))); total+=4096; if(total>ctx.sampleRate*60) stopMic(); };
-  const timer=setInterval(()=>{ if(total){ cur={x:join(),sr:ctx.sampleRate}; run(); } }, 300);
+  const timer=setInterval(()=>{ if(total){ const all=join(), keep=Math.round(ctx.sampleRate*20); cur={x:all.length>keep?all.subarray(all.length-keep):all, full:all, sr:ctx.sampleRate}; run(); } }, 400);
   mic={stream,ctx,proc,timer};
   pinned=false; cur=null; res=null;
   $('source').textContent='Live microphone. Listening for up to 60 seconds.';
@@ -295,7 +299,7 @@ function stopMic(){
   clearInterval(mic.timer); mic.proc.onaudioprocess=null; mic.proc.disconnect();
   mic.stream.getTracks().forEach(t=>t.stop()); mic.ctx.close(); mic=null;
   $('mic').textContent='Listen with microphone'; $('mic').classList.remove('on');
-  if(cur){ $('source').textContent='Live microphone, stopped.'; run(); }
+  if(cur){ if(cur.full) cur={x:cur.full,sr:cur.sr}; $('source').textContent='Live microphone, stopped.'; run(); }
 }
 function micRefused(e){
   const n=e&&e.name||'';
