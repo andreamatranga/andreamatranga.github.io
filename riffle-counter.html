@@ -99,6 +99,9 @@ header p{margin:4px 0 0;color:var(--muted);font-size:14px}
   <label for="gap">Minimum gap between cards <output id="gapOut"></output>
     <input id="gap" type="range" min="0.5" max="10" step="0.25" value="2">
     <small>Lower for fast riffles. Raise it if one click is counted twice.</small></label>
+  <label for="echo">Ignore a weaker click this soon after a strong one <output id="echoOut"></output>
+    <input id="echo" type="range" min="0" max="15" step="0.5" value="6">
+    <small>A card often makes a second, softer click as it lands. Set to 0 to count every click.</small></label>
   <label for="hp">Ignore sound below <output id="hpOut"></output>
     <input id="hp" type="range" min="0.5" max="8" step="0.25" value="2">
     <small>Card clicks are mostly high pitched. Voices and room rumble are low.</small></label>
@@ -152,7 +155,7 @@ function analyze(x, sr, p){
     bg[q]=w.length?w[w.length>>1]:0;
   }
   const K=Math.pow(10, p.sensDb/20), g=Math.max(1, Math.round(p.gapMs/1000/dt));
-  const onsets=[];
+  let onsets=[];
   for(let k=0;k<n;k++){
     const e=env[k];
     if(e<=floor || e<=K*bg[Math.round(k/step)]) continue;
@@ -161,10 +164,15 @@ function analyze(x, sr, p){
     for(let j=k+1;j<=k+g && j<n && top;j++) if(env[j]>e) top=false;
     if(top) onsets.push({i:k, t:k*dt, amp:e});
   }
-  // riffles: runs of clicks with no pause longer than 200 ms, at least 5 clicks
+  // each card often gives a second, weaker click a few ms after the main one: drop those
+  if(p.echoMs>0) onsets=onsets.filter((o,j)=>{
+    for(let i=j-1;i>=0 && o.t-onsets[i].t<p.echoMs/1000;i--) if(onsets[i].amp>2.5*o.amp) return false;
+    return true;
+  });
+  // riffles: runs of clicks with no pause longer than 250 ms, at least 5 clicks
   const groups=[]; let a=0;
   for(let k=1;k<=onsets.length;k++){
-    if(k===onsets.length || onsets[k].t-onsets[k-1].t>0.2){
+    if(k===onsets.length || onsets[k].t-onsets[k-1].t>0.25){
       if(k-a>=5){
         const gaps=[]; for(let j=a+1;j<k;j++) gaps.push(onsets[j].t-onsets[j-1].t);
         const med=median(gaps), longGaps=new Set();
@@ -192,10 +200,11 @@ function synthRiffle(cards, sr){
 
 const $=id=>document.getElementById(id);
 let cur=null, res=null, sel=-1, pinned=false;
-const params=()=>({sensDb:+$('sens').value, gapMs:+$('gap').value, hpHz:+$('hp').value*1000});
+const params=()=>({sensDb:+$('sens').value, gapMs:+$('gap').value, hpHz:+$('hp').value*1000, echoMs:+$('echo').value});
 function labels(){
   $('sensOut').textContent=$('sens').value+' dB';
   $('gapOut').textContent=(+$('gap').value).toFixed(2)+' ms';
+  $('echoOut').textContent=(+$('echo').value).toFixed(1)+' ms';
   $('hpOut').textContent=(+$('hp').value).toFixed(2)+' kHz';
 }
 function setData(x, sr, label, example){
@@ -250,7 +259,7 @@ function draw(){
     c.fillRect(Math.round(px)-1, H-15, 2, 13);
   }
 }
-['sens','gap','hp'].forEach(id=>$(id).addEventListener('input', run));
+['sens','gap','echo','hp'].forEach(id=>$(id).addEventListener('input', run));
 window.addEventListener('resize', ()=>{ if(res) draw(); });
 
 // example
