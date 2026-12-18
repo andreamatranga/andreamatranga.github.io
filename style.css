@@ -42,3 +42,8 @@ main li { margin-bottom: .35em; }
 ul.sources { font-size: .9rem; }
 main h3 { font-size: 1rem; margin: 1.2em 0 .3em; }
 main ol li { margin-bottom: .45em; }
+.timeline { border-left: 2px solid var(--rule); margin: 1.2em 0 .5em 6px; padding-left: 20px; }
+.tl-step { position: relative; margin-bottom: 1.4em; }
+.tl-step::before { content: ""; position: absolute; left: -27px; top: .45em; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+.tl-when { font: 600 .9rem/1.4 system-ui, sans-serif; color: var(--accent); margin-bottom: .3em; }
+.tl-step ul { margin: .2em 0; padding-left: 1.1em; }
