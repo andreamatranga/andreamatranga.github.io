@@ -1,0 +1,1178 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Siege Arithmetic</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&family=IM+Fell+English+SC&display=swap">
+<style>
+/* Layout: engineer's working sheet — controls in a narrow left column, the plan of the siege and its ledger on the right */
+:root{
+  --paper:#eceee8; --panel:#f5f6f2; --ink:#1d2526; --muted:#5a6663; --rule:#cfd5cc;
+  --accent:#a86a12; --accent-ink:#7a4c0a; --lines:#8b3a2b; --water:#4f7fa3; --waterfill:#c3d4e0;
+  --glacis:#dbe2cf; --cw:#c6ceb7; --dryditch:#d0c8b2; --rampart:#77836f; --town:#cbbfa4; --street:#b3a687;
+  --camp:#a2967f; --ok:#2f6f45; --bad:#a1372a;
+  --f-display:"IM Fell English SC", Georgia, "Times New Roman", serif;
+  --f-body:"Alegreya Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono:"IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --paper:#141a1b; --panel:#1b2223; --ink:#e2e6df; --muted:#97a39f; --rule:#2d3637;
+  --accent:#e0a447; --accent-ink:#f0c27a; --lines:#d4705c; --water:#79a8cb; --waterfill:#1f3443;
+  --glacis:#1f2922; --cw:#29342b; --dryditch:#38342a; --rampart:#7a8774; --town:#463f30; --street:#5d5441;
+  --camp:#6f6656; --ok:#6cbf86; --bad:#e2786a; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --paper:#141a1b; --panel:#1b2223; --ink:#e2e6df; --muted:#97a39f; --rule:#2d3637;
+  --accent:#e0a447; --accent-ink:#f0c27a; --lines:#d4705c; --water:#79a8cb; --waterfill:#1f3443;
+  --glacis:#1f2922; --cw:#29342b; --dryditch:#38342a; --rampart:#7a8774; --town:#463f30; --street:#5d5441;
+  --camp:#6f6656; --ok:#6cbf86; --bad:#e2786a; color-scheme:dark }
+
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.45;padding-inline:16px;padding-block:20px 48px}
+.wrap{max-width:1240px;margin:0 auto}
+header.top{display:grid;gap:6px;padding-block:4px 14px;border-bottom:1px solid var(--rule)}
+h1{font-family:var(--f-display);font-weight:400;font-size:clamp(2rem,4.5vw,3rem);line-height:1;margin:0;letter-spacing:.01em;text-wrap:balance}
+header.top p{margin:0;max-width:68ch;color:var(--muted)}
+h2{font-family:var(--f-display);font-weight:400;font-size:1.45rem;margin:0;text-wrap:balance}
+.presets{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-block:14px}
+.presets span{font-size:.8rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-right:4px}
+button{font:inherit;font-size:.92rem;color:var(--ink);background:var(--panel);border:1px solid var(--rule);border-radius:4px;padding:5px 11px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button[aria-pressed="true"]{background:var(--accent);color:var(--paper);border-color:var(--accent)}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.grid{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:28px;align-items:start}
+@media (max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+
+#controls{display:grid;gap:14px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 10px);max-height:calc(100vh - 20px);overflow:auto;padding-right:4px}
+@media (max-width:860px){#controls{position:static;max-height:none;overflow:visible}}
+fieldset{border:0;border-top:1px solid var(--rule);margin:0;padding:10px 0 0;display:grid;gap:9px}
+legend{font-size:.76rem;text-transform:uppercase;letter-spacing:.1em;color:var(--accent-ink);padding-right:8px}
+.ctl{display:grid;gap:2px}
+.ctl label{display:flex;justify-content:space-between;gap:8px;font-size:.93rem}
+.ctl output{font-family:var(--f-mono);font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--accent);margin:2px 0}
+select{font:inherit;font-size:.92rem;background:var(--panel);color:var(--ink);border:1px solid var(--rule);border-radius:4px;padding:3px 6px;max-width:58%}
+.sel label{align-items:center}
+.chk{display:flex;gap:8px;align-items:center;font-size:.93rem;cursor:pointer}
+.chk input{accent-color:var(--accent);width:16px;height:16px;margin:0}
+.hint{font-size:.8rem;color:var(--muted);margin:0}
+
+.out{display:grid;gap:22px;min-width:0}
+.verdict{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:2px solid var(--ink);border-bottom:1px solid var(--rule)}
+@media (max-width:620px){.verdict{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.fig{padding:10px 12px 12px 0;display:grid;gap:2px;min-width:0}
+.fig+.fig{padding-left:12px;border-left:1px solid var(--rule)}
+@media (max-width:620px){.fig:nth-child(3){border-left:0;padding-left:0}.fig:nth-child(n+3){border-top:1px solid var(--rule)}}
+.fig .k{font-size:.74rem;text-transform:uppercase;letter-spacing:.09em;color:var(--muted)}
+.fig .v{font-family:var(--f-display);font-size:clamp(1.7rem,3.4vw,2.4rem);line-height:1.05}
+.fig .s{font-family:var(--f-mono);font-size:.76rem;color:var(--muted);font-variant-numeric:tabular-nums}
+
+.mapwrap{display:grid;gap:8px}
+.maptools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.maptools .seg{display:flex;gap:6px}
+.canvasbox{position:relative;width:100%;max-width:720px;aspect-ratio:1/1;border:1px solid var(--rule);background:var(--paper)}
+canvas{display:block;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.84rem;color:var(--muted)}
+.legend i{display:inline-block;width:18px;height:10px;margin-right:6px;vertical-align:-1px;border-radius:1px}
+#plan{margin:0;max-width:70ch}
+#plan b{font-weight:700}
+.flag{display:inline-block;font-size:.76rem;text-transform:uppercase;letter-spacing:.08em;padding:1px 7px;border-radius:3px;border:1px solid currentColor;margin-right:6px}
+.flag.bad{color:var(--bad)} .flag.ok{color:var(--ok)}
+
+.sec{display:grid;gap:10px;min-width:0}
+.sec>p{margin:0;color:var(--muted);max-width:70ch;font-size:.95rem}
+.gantt{display:grid;gap:3px}
+.grow{display:grid;grid-template-columns:minmax(0,15rem) minmax(0,1fr) 5.6rem;gap:10px;align-items:center;font-size:.9rem}
+@media (max-width:620px){.grow{grid-template-columns:minmax(0,1fr) 4.8rem}.grow .track{grid-column:1 / -1;order:3}}
+.track{position:relative;height:14px;background:linear-gradient(90deg,var(--rule) 1px,transparent 1px) 0 0/10% 100%}
+.bar{position:absolute;top:2px;bottom:2px;border-radius:1px;background:var(--accent)}
+.bar.pre{background:var(--camp)} .bar.assault{background:var(--lines)} .bar.wait{background:var(--water)}
+.grow .d{font-family:var(--f-mono);font-size:.78rem;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.9rem;min-width:560px}
+th,td{text-align:left;padding:6px 10px 6px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-size:.74rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:500}
+td.n,th.n{text-align:right;font-family:var(--f-mono);font-variant-numeric:tabular-nums;font-size:.84rem}
+tr.best td{font-weight:700}
+tr.best td:first-child::before{content:"▸ ";color:var(--accent)}
+td.why{color:var(--bad);font-size:.84rem}
+.pos{color:var(--ok)} .neg{color:var(--bad)}
+details{border-top:1px solid var(--rule);padding-top:10px}
+summary{cursor:pointer;font-family:var(--f-display);font-size:1.25rem}
+details div{max-width:72ch;font-size:.95rem}
+details li{margin-bottom:4px}
+code{font-family:var(--f-mono);font-size:.84em}
+.tabs{display:flex;gap:6px;margin-top:6px}
+.anim{display:grid;gap:8px;max-width:720px}
+.acap{position:absolute;left:10px;top:8px;display:grid;gap:0;pointer-events:none;background:color-mix(in srgb,var(--paper) 82%,transparent);padding:4px 8px;border-radius:3px}
+.acap .big{font-family:var(--f-display);font-size:1.6rem;line-height:1.05}
+.acap .sm{font-family:var(--f-mono);font-size:.76rem;color:var(--muted)}
+.aplay{display:flex;gap:10px;align-items:center}
+.aplay input{flex:1;min-width:0}
+.mono{font-family:var(--f-mono);font-size:.8rem;color:var(--muted);white-space:nowrap}
+.achg{margin:0;min-height:2.9em;font-size:.95rem}
+.achg b{color:var(--accent-ink);font-weight:500}
+.chartbox{position:relative;width:100%;max-width:760px}
+.chartbox svg{display:block;width:100%;height:auto;overflow:visible}
+.chartbox .ax{stroke:var(--rule)} .chartbox text{fill:var(--muted);font-family:var(--f-mono);font-size:11px}
+.chartbox .dot{fill:var(--muted);opacity:.28}
+.chartbox .fr{fill:none;stroke:var(--accent);stroke-width:2}
+.chartbox .fp{fill:var(--accent);stroke:var(--paper);stroke-width:2;cursor:pointer}
+.chartbox .fp.sel{fill:var(--lines);r:7}
+.chartbox .tg{stroke:var(--lines);stroke-dasharray:4 4;stroke-width:1.2}
+.chartbox .hold{fill:var(--waterfill)}
+.tip{position:fixed;pointer-events:none;background:var(--panel);border:1px solid var(--rule);border-radius:4px;padding:6px 9px;font-size:.84rem;max-width:280px;z-index:5;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.feats{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+.feats li{border:1px solid var(--rule);border-radius:3px;padding:2px 8px;font-size:.88rem;background:var(--panel)}
+.costrow{display:flex;flex-wrap:wrap;gap:4px 18px;font-family:var(--f-mono);font-size:.82rem;color:var(--muted);margin-top:8px}
+td.chg{font-size:.86rem}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+<header class="top">
+  <h1>Siege Arithmetic</h1>
+  <p>Set the fortress, its garrison and stores, and the campaign. The model tries every way of taking the place, picks the one with the lowest bill in men and days, draws its works, and costs it. Or turn it round and find the cheapest fortress that forces a given bill on the attacker.</p>
+  <div class="tabs" role="group" aria-label="Mode">
+    <button type="button" id="tabAttack" aria-pressed="true">Besiege a place</button>
+    <button type="button" id="tabDesign" aria-pressed="false">Design a place</button>
+  </div>
+</header>
+<div id="viewAttack">
+
+<div class="presets" role="group" aria-label="Example places">
+  <span>Example places</span>
+  <button type="button" data-preset="reference">Regular six-bastion place</button>
+  <button type="button" data-preset="dutch">Dutch wet fortress</button>
+  <button type="button" data-preset="rock">Place on rock</button>
+  <button type="button" data-preset="great">Great frontier city</button>
+  <button type="button" data-preset="small">Small place</button>
+</div>
+
+<div class="grid">
+  <aside id="controls" aria-label="Fortress and siege settings"></aside>
+
+  <section class="out">
+    <div class="verdict" id="verdict"></div>
+
+    <div class="mapwrap">
+      <div class="maptools">
+        <h2>Plan of the siege</h2>
+        <div class="seg" role="group" aria-label="Map view">
+          <button type="button" id="vWhole" aria-pressed="true">Whole siege</button>
+          <button type="button" id="vFront" aria-pressed="false">Attack front</button>
+        </div>
+      </div>
+      <div class="canvasbox"><canvas id="map" aria-label="Plan of the fortress and the siege works"></canvas></div>
+      <div class="legend" id="legend"></div>
+      <p id="plan"></p>
+    </div>
+
+    <div class="sec">
+      <h2>Timetable</h2>
+      <div class="gantt" id="gantt"></div>
+    </div>
+
+    <div class="sec">
+      <h2>Plans compared</h2>
+      <p>Best version of each kind of plan, after trying 24 to 110 siege guns and four sizes of trench guard. The bill is army × days, plus each casualty valued at the man-days set under Campaign.</p>
+      <div class="scroll"><table id="alts"></table></div>
+    </div>
+
+    <div class="sec">
+      <h2>What each feature buys the defender</h2>
+      <p>Each row removes one feature (or halves one store), lets the attacker re-plan, and reports the difference. Positive numbers are what the feature costs the attacker.</p>
+      <div class="scroll"><table id="feat"></table></div>
+    </div>
+
+    <details>
+      <summary>How the model works</summary>
+      <div>
+        <p>It is a stage model in the spirit of Vauban's own timetables, with coefficients set so that a regular six-bastion place with ravelins, a dry ditch and 4,000 men takes roughly 40–50 days of open trench. The coefficients are illustrative and not fitted to data.</p>
+        <ul>
+          <li><b>Geometry.</b> The trace follows Vauban's first system: exterior side, perpendicular of ⅙ (⅛ for a square), faces of 2⁄7 of the side. The outermost work plus the glacis sets where the lines go: contravallation about 820 m beyond, circumvallation 650 m beyond that.</li>
+          <li><b>Investment.</b> Lines cost 2.5 man-days per metre (contravallation) and 4 (circumvallation), more in rock or wet ground. Holding them is set by the enemy's choice of where to strike: an attacked sector can only be helped by troops within the reserves' reach on either side, so the men needed are the attacking force divided by the advantage of the entrenchment (1.6 for contravallation, 2.5 for circumvallation), times the ring length over twice the reach. A larger garrison or a longer ring therefore multiplies the troops needed. The same camps serve both lines, so the larger requirement counts in full and the smaller by half, since a sortie can be timed with the relief attack. The alternative to circumvallation is a covering army as large as the relief army, which must fight a battle costing about 12% of its strength. The trench opens when the lines are dug and the siege train has arrived (11 km a day by road, 28 by water).</li>
+          <li><b>Fire.</b> The defender's guns bearing on the attack front are suppressed by ricochet batteries in proportion to the attacker's guns. Remaining fire slows the saps and raises losses. When the defender's powder runs short, the fire is rationed over the rest of the siege.</li>
+          <li><b>Sorties.</b> Sortie strength is half the infantry plus most of the cavalry. A larger trench guard (relieved in three turns) reduces the delay and losses from sorties but enlarges the army.</li>
+          <li><b>Stages.</b> Each obstacle on the attack front adds its own stage: covered way (longer with traverses and countermines), any advanced work, counterguards, ravelin, main ditch (longer if wet, with tenailles, or flanked by orillons), breach by battery or mine, retrenchment. An earth rampart absorbs shot and takes longer to breach, but behind a dry ditch it can be scaled without a breach at all. Methodical tempo saps every lodgement; accelerated tempo storms them for fewer days and more losses.</li>
+          <li><b>Other ways the place falls.</b> A garrison with food for <i>n</i> days surrenders around day <i>n</i>+5 whatever the trenches have achieved, and a blockade is always on the list. A plan without circumvallation fails if the relief army arrives first. Any plan that runs past the season is rejected.</li>
+          <li><b>Losses.</b> Fire and assault casualties by stage, plus sickness at 0.11% of the army per day, or 0.26% on wet ground.</li>
+        </ul>
+      </div>
+    </details>
+  </section>
+</div>
+</div>
+
+<div id="viewDesign" hidden>
+<div class="grid" style="margin-top:18px">
+  <aside id="dcontrols" aria-label="Site, costing and target">
+    <fieldset><legend>Site</legend>
+      <div class="ctl"><label for="d_side"><span>Exterior side</span><output id="d_side_o"></output></label><input type="range" id="d_side" min="240" max="460" step="10" value="360"></div>
+      <div class="ctl sel"><label for="d_soil"><span>Ground</span><select id="d_soil"><option value="normal">Ordinary earth</option><option value="rocky">Rock near surface</option><option value="wet">High water table</option></select></label></div>
+      <label class="chk" for="d_water"><input type="checkbox" id="d_water">Water for wet ditches</label>
+      <div class="ctl"><label for="d_flood"><span>Fronts that could be flooded</span><output id="d_flood_o"></output></label><input type="range" id="d_flood" min="0" max="8" step="1" value="0"></div>
+    </fieldset>
+    <fieldset><legend>Costing</legend>
+      <div class="ctl"><label for="d_years"><span>Years of garrison to pay</span><output id="d_years_o"></output></label><input type="range" id="d_years" min="1" max="30" step="1" value="10">
+      <p class="hint">Works are paid once; the garrison every year until the siege. A longer horizon makes men dear and masonry cheap.</p></div>
+    </fieldset>
+    <fieldset><legend>Expense to force</legend>
+      <div class="ctl sel"><label for="d_metric"><span>Measure</span><select id="d_metric"><option value="bill">Siege bill (man-days)</option><option value="days">Days to take</option><option value="army">Besieging army</option><option value="loss">Attacker's losses</option></select></label></div>
+      <div class="ctl"><label for="d_target"><span>Target</span><output id="d_target_o"></output></label><input type="range" id="d_target" min="0" max="1000" step="1" value="500">
+      <p class="hint">Far right: a place that cannot be taken within the season.</p></div>
+    </fieldset>
+    <fieldset><legend>Search</legend>
+      <p class="hint" id="d_status">Not started.</p>
+      <button type="button" id="d_more">Search further</button>
+      <p class="hint">The attacker's campaign (relief army, season, siege train, value of a casualty, reach of reserves) comes from the settings on the other tab.</p>
+    </fieldset>
+  </aside>
+
+  <section class="out">
+    <div class="verdict" id="dverdict"></div>
+    <div class="sec">
+      <h2>How the fortress grows</h2>
+      <p>The cheapest fortress at each step of rising expense, drawn at one scale, with the attacker's best plan against it. Play it, or drag along the steps.</p>
+      <div class="anim">
+        <div class="canvasbox" id="dmapbox"><canvas id="dmap" aria-label="Plan of the cheapest fortress at the current step"></canvas>
+          <div class="acap" id="dcap"></div></div>
+        <div class="aplay">
+          <button type="button" id="d_play" aria-pressed="false">Play</button>
+          <input type="range" id="d_frame" min="0" max="0" step="1" value="0" aria-label="Step along the expansion path">
+          <output id="d_frame_o" class="mono"></output>
+        </div>
+        <p class="achg" id="dchg"></p>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h2>Cheapest fortress for each expense</h2>
+      <p>Every grey dot is a fortress the search has tried. The line joins the cheapest ones: no fortress below or to the right of it forces more for less. Click a point on the line to select it.</p>
+      <div class="chartbox" id="dchart"></div>
+      <div class="tip" id="dtip" hidden></div>
+    </div>
+    <div class="sec">
+      <h2>The chosen fortress</h2>
+      <div id="dsel"></div>
+      <div><button type="button" id="d_open">Open it in the siege model</button></div>
+    </div>
+    <div class="sec">
+      <h2>Expansion path</h2>
+      <p>Each column is the cheapest fortress for a rising expense, left to right; darker cells mean more of that feature. Read along a row to see where a feature starts paying for itself, and whether it stays.</p>
+      <div class="chartbox" id="dgrid"></div>
+      <details><summary style="font-size:1.05rem">Every step, with what changes</summary>
+      <div class="scroll" style="max-height:28rem;overflow-y:auto"><table id="dpath"></table></div></details>
+    </div>
+    <details>
+      <summary>How the fortress is costed</summary>
+      <div>
+        <p>Costs are in livres and are rough orders of magnitude, chosen so that a six-bastion masonry place with ravelins costs about 3 million to build and a 4,000-man garrison about 0.5 million a year.</p>
+        <ul>
+          <li><b>Works, per front</b> (for a 360 m side, scaled with the side): bastion, curtain and ditch 120,000 in earth or 300,000 revetted in masonry; covered way and glacis 40,000, traverses 15,000; ravelin 80,000 (130,000 in masonry); counterguards 70,000 (110,000); orillons 15,000; tenailles 20,000; retrenchment 40,000; countermines 40,000 or 120,000; wet ditch 10,000; sluices and dikes 60,000 per flooded front. Lunette 50,000, hornwork 250,000, crownwork 450,000 for each front covered, 30% more in masonry. Rock adds 25%, wet ground 15%.</li>
+          <li><b>Upkeep</b>: earth works lose 3% of their cost a year to weather, masonry 0.6%, counted over the same horizon as the garrison.</li>
+          <li><b>Garrison</b>: 120 livres a year per foot soldier, 350 per trooper and horse.</li>
+          <li><b>Stores</b>: 3,000 per gun, 1,000 per tonne of powder, 0.15 per ration, with a fifth of the food replaced every year.</li>
+          <li><b>Manning</b>: each bastion needs 350 foot, each ravelin or counterguard 100 more, each lunette 100, hornwork 400, crownwork 600. A design with fewer men is topped up to that minimum.</li>
+          <li><b>Advanced works</b> are always placed on every dry front, since the attacker otherwise picks a bare one.</li>
+          <li><b>Search</b>: an archive of the cheapest designs found so far is repeatedly mutated, one or two features at a time. It is a heuristic and can miss designs; searching further usually extends the line.</li>
+        </ul>
+      </div>
+    </details>
+  </section>
+</div>
+</div>
+
+<script>
+(function(){
+"use strict";
+const $=s=>document.querySelector(s);
+const fmt=n=>Math.round(n).toLocaleString('en-GB');
+const km=m=>(m/1000).toFixed(1)+' km';
+const TOISE=1.949;
+
+const PRESETS={
+  reference:{N:6,side:360,revet:'masonry',orillons:true,tenailles:true,retrench:false,ditch:'dry',traverses:true,countermines:'none',ravelins:true,counterguards:false,outwork:'none',owFronts:0,soil:'normal',inund:0,inf:4000,cav:600,guns:80,powder:120,food:120,relief:40,season:150,trainKm:60,water:false,lambda:200,reliefSize:25000,reach:2},
+  dutch:{N:7,side:340,revet:'earth',orillons:false,tenailles:false,retrench:false,ditch:'wet',traverses:true,countermines:'none',ravelins:true,counterguards:false,outwork:'hornwork',owFronts:3,soil:'wet',inund:4,inf:3500,cav:400,guns:90,powder:140,food:150,relief:35,season:150,trainKm:40,water:true,lambda:200,reliefSize:30000,reach:2},
+  rock:{N:5,side:300,revet:'masonry',orillons:true,tenailles:true,retrench:true,ditch:'dry',traverses:true,countermines:'full',ravelins:true,counterguards:true,outwork:'none',owFronts:0,soil:'rocky',inund:0,inf:2500,cav:200,guns:70,powder:90,food:150,relief:0,season:150,trainKm:90,water:false,lambda:200,reliefSize:0,reach:2},
+  great:{N:10,side:380,revet:'masonry',orillons:true,tenailles:true,retrench:false,ditch:'wet',traverses:true,countermines:'partial',ravelins:true,counterguards:false,outwork:'crownwork',owFronts:3,soil:'normal',inund:5,inf:15000,cav:2000,guns:180,powder:400,food:150,relief:30,season:180,trainKm:120,water:false,lambda:200,reliefSize:60000,reach:2},
+  small:{N:4,side:260,revet:'masonry',orillons:false,tenailles:false,retrench:false,ditch:'dry',traverses:false,countermines:'none',ravelins:false,counterguards:false,outwork:'none',owFronts:0,soil:'normal',inund:0,inf:1000,cav:100,guns:24,powder:30,food:60,relief:20,season:150,trainKm:30,water:false,lambda:200,reliefSize:12000,reach:2}
+};
+let P={...PRESETS.reference};
+let view='whole';
+
+const SCHEMA=[
+ {g:'Trace',items:[
+  {k:'N',t:'range',min:4,max:12,step:1,label:'Bastions',f:v=>v},
+  {k:'side',t:'range',min:240,max:460,step:10,label:'Exterior side',f:v=>`${v} m · ${Math.round(v/TOISE)} t.`},
+  {k:'revet',t:'select',label:'Rampart',opts:[['masonry','Masonry revetment'],['earth','Earth, Dutch style']]},
+  {k:'orillons',t:'check',label:'Orillons and retired flanks'},
+  {k:'tenailles',t:'check',label:'Tenailles in the ditch'},
+  {k:'retrench',t:'check',label:'Retrenchments in the bastions'}]},
+ {g:'Ditch and covered way',items:[
+  {k:'ditch',t:'select',label:'Ditch',opts:[['dry','Dry'],['wet','Wet']]},
+  {k:'traverses',t:'check',label:'Places of arms with traverses'},
+  {k:'countermines',t:'select',label:'Countermines',opts:[['none','None'],['partial','Under the glacis'],['full','Full galleries']]}]},
+ {g:'Outworks',items:[
+  {k:'ravelins',t:'check',label:'Ravelins'},
+  {k:'counterguards',t:'check',label:'Counterguards'},
+  {k:'outwork',t:'select',label:'Advanced work',opts:[['none','None'],['lunette','Lunette'],['hornwork','Hornwork'],['crownwork','Crownwork']]},
+  {k:'owFronts',t:'range',min:0,max:12,step:1,label:'Fronts it covers',f:v=>v,hint:'An advanced work only slows the attack if it covers every dry front. Otherwise the attacker picks a bare one.'}]},
+ {g:'Ground and water',items:[
+  {k:'soil',t:'select',label:'Ground',opts:[['normal','Ordinary earth'],['rocky','Rock near surface'],['wet','High water table']]},
+  {k:'inund',t:'range',min:0,max:11,step:1,label:'Fronts under inundation',f:v=>v}]},
+ {g:'Garrison and stores',items:[
+  {k:'inf',t:'range',min:500,max:20000,step:100,label:'Infantry',f:fmt},
+  {k:'cav',t:'range',min:0,max:4000,step:50,label:'Cavalry',f:fmt},
+  {k:'guns',t:'range',min:10,max:300,step:5,label:'Guns on the ramparts',f:v=>v},
+  {k:'powder',t:'range',min:10,max:600,step:5,label:'Powder',f:v=>v+' t'},
+  {k:'food',t:'range',min:20,max:365,step:5,label:'Food',f:v=>v+' days'}]},
+ {g:'Campaign',items:[
+  {k:'relief',t:'range',min:0,max:120,step:1,label:'Relief army arrives',f:v=>v?('day '+v):'never'},
+  {k:'reliefSize',t:'range',min:0,max:80000,step:1000,label:'Relief army size',f:fmt},
+  {k:'reach',t:'range',min:0.5,max:5,step:0.25,label:'Reserves can reach',f:v=>v+' km',hint:'How far along the lines reserves can march before an attacked sector gives way. Troops farther off are on the wrong side of the place.'},
+  {k:'season',t:'range',min:30,max:240,step:5,label:'Days left in season',f:v=>v},
+  {k:'trainKm',t:'range',min:5,max:300,step:5,label:'Siege train distance',f:v=>v+' km'},
+  {k:'water',t:'check',label:'Siege train comes by water'},
+  {k:'lambda',t:'range',min:20,max:400,step:10,label:'Value of one casualty',f:v=>v+' man-days'}]}
+];
+
+/* ---------------- model ---------------- */
+const SOIL_DIG={normal:1,rocky:1.8,wet:1.45}, SOIL_LINES={normal:1,rocky:1.6,wet:1.3};
+const CM={none:0,partial:1,full:2};
+const OW={none:null,
+  lunette:{v:0.60,m:4,c:130,name:'lunette'},
+  hornwork:{v:0.72,m:10,c:420,name:'hornwork'},
+  crownwork:{v:0.92,m:13,c:560,name:'crownwork'}};
+
+function geom(p){
+  const N=p.N,s=p.side,R=s/(2*Math.sin(Math.PI/N)),a=R*Math.cos(Math.PI/N);
+  const ditchW=0.09*s,cw=12,glacis=45;
+  const bCW=R+ditchW+cw;
+  const rCW=p.ravelins?a+0.30*s+ditchW+cw:0;
+  const ow=OW[p.outwork];
+  const oCW=(ow&&p.owFronts>0)?a+ow.v*s+ditchW+cw:0;
+  const Rout=Math.max(bCW,rCW,oCW)+glacis;
+  const contraR=Rout+820,circR=contraR+650;
+  return {N,s,R,a,ditchW,cw,glacis,bCW,rCW,oCW,Rout,contraR,circR,contraLen:2*Math.PI*contraR,circLen:2*Math.PI*circR};
+}
+function frontInfo(p){
+  const N=p.N,flooded=Array(N).fill(false),hasOW=Array(N).fill(false);
+  const inund=Math.min(p.inund,N-1);
+  for(let i=0;i<inund;i++)flooded[i]=true;
+  const k=OW[p.outwork]?Math.min(p.owFronts,N):0;
+  for(let j=0;j<k;j++)hasOW[(inund+j)%N]=true;
+  return {flooded,hasOW};
+}
+function attackChoices(p,fi){
+  const N=p.N,out=[],seen=new Set();
+  for(let i=0;i<N;i++){ if(fi.flooded[i])continue; const key='1'+(+fi.hasOW[i]); if(!seen.has(key)){seen.add(key);out.push([i]);} }
+  for(let i=0;i<N;i++){ const j=(i+1)%N; if(fi.flooded[i]||fi.flooded[j])continue; const key='2'+(fi.hasOW[i]+fi.hasOW[j]); if(!seen.has(key)){seen.add(key);out.push([i,j]);} }
+  return out;
+}
+
+function stagesFor(p,hasOW,Fres,S,acc,Ba){
+  const sd=SOIL_DIG[p.soil],fireF=1+0.9*Fres,sE=1+0.7*S,sL=1+0.5*S,cm=CM[p.countermines];
+  const daily=18*(1+2.5*Fres)*(1+1.5*S);
+  const L=[];
+  // [name, days, kind, casualties]
+  let d=1*Math.sqrt(sd); L.push(['Open the trench; first parallel',d,'dig',d*daily*0.5]);
+  d=Math.max(4*sd*fireF*sE,2+Ba/30); L.push(['Saps to second parallel; ricochet batteries open',d,'dig',d*daily]);
+  d=6*sd*fireF*sL; L.push(['Saps to third parallel',d,'dig',d*daily]);
+  if(acc){ d=1+0.5*cm; L.push(['Storm the covered way',d,'assault',(900*Math.sqrt(Math.max(S,0.05)/0.5))*(1+Fres)+400*cm]); }
+  else { d=(3.5+(p.traverses?2:0)+2*cm)*Math.pow(sd,0.7)*fireF; L.push(['Crown the covered way by sap',d,'dig',d*daily*0.8+250*(1+S)+150*cm]); }
+  if(hasOW){ const ow=OW[p.outwork]; d=ow.m*Math.sqrt(fireF*sd)*(acc?0.6:1); L.push([`Take the ${ow.name}`,d,'assault',ow.c*(acc?2.5:1)+d*10]); }
+  if(p.counterguards){ d=(acc?2.5:4)*Math.sqrt(fireF); L.push(['Take the counterguards',d,'assault',(acc?500:200)+d*10]); }
+  const earthDry=p.revet==='earth'&&p.ditch==='dry';
+  if(p.ravelins){ const dc=p.ditch==='wet'?4:1.5,br=p.revet==='earth'?(earthDry?1.5:4):3;
+    d=acc?dc+br*0.8+0.5:(dc+br+1.5)*Math.sqrt(fireF);
+    L.push(['Cross the ditch, breach and take the ravelin',d,'assault',(acc?650:250)+d*10]); }
+  d=((p.ditch==='wet'?5:2)+(p.tenailles?1:0))*Math.sqrt(sd); if(p.orillons)d+=2.5*fireF; if(acc)d*=0.75;
+  L.push([p.orillons?'Silence the flanks; cross the main ditch':'Descend and cross the main ditch',d,'dig',d*12*(p.orillons?1.3:1)]);
+  const bat=(p.revet==='earth'?6:4)*Math.sqrt(fireF),canMine=p.ditch==='dry'&&p.soil!=='wet'&&p.revet==='masonry',mine=5+1.5*cm;
+  let how='battery'; d=bat; if(canMine&&mine<bat){d=mine;how='mine';}
+  if(earthDry){ d=1.5; how='escalade'; L.push(['Cut the palisade; scale the earth rampart',d,'assault',d*10+500]); }
+  else L.push([`Breach the bastion by ${how}`,d,'dig',d*10]);
+  if(p.retrench){ d=acc?3:5; L.push(['Breach the retrenchment',d,'assault',(acc?700:300)+d*10]); }
+  if(acc) L.push(['Storm the breach',1,'assault',1200*(p.orillons?1.3:1)]);
+  else L.push(['Capitulation at the breach',2,'wait',350]);
+  return {L,how};
+}
+
+/* Lines are a ring held against an enemy who chooses where to strike. Only troops within
+   'reach' on either side of the attacked point count, so the ring needs
+   (attacking force / entrenchment advantage) x (ring length / 2·reach). */
+function linesNeed(p,G,mode){
+  const reach=Math.max(250,p.reach*1000);
+  const Xg=0.8*p.inf+p.cav;                 // breakout force of the garrison
+  const dilC=Math.max(1,G.contraLen/(2*reach));
+  const contra=Math.max(0.35*G.contraLen,Xg/1.6*dilC);
+  let circ=0,cover=0,dilR=Math.max(1,G.circLen/(2*reach));
+  if(mode==='lines')circ=Math.max(0.5*G.circLen,p.reliefSize/2.5*dilR);
+  if(mode==='cover')cover=1.0*p.reliefSize;
+  const lineMen=mode==='lines'?Math.max(circ,contra)+0.5*Math.min(circ,contra):contra;
+  return {contra,circ,cover,lineMen,dilC,dilR,Xg};
+}
+function evalRegular(p,G,fi,fronts,B,g,acc,mode){
+  const circ=mode==='lines';
+  const nA=fronts.length;
+  const SFt=0.5*p.inf+0.9*p.cav, SF=SFt*(nA===2?0.62:1);
+  const guard=Math.max(600,g*SF), S=SF/(SF+guard);
+  const share=Math.min(1,2.5/p.N+0.15);
+  const Gd=p.guns*share*(nA===2?0.62:1);
+  const Ba=B/nA, sup=Ba/(Ba+0.9*Gd+1e-9);
+  const LN=linesNeed(p,G,mode), linesMen=LN.lineMen;
+  const trenchMen=nA*(3*guard+2400)+B*14;
+  const infT=linesMen+trenchMen, cavA=Math.max(3000,0.18*infT), army=infT+cavA+LN.cover;
+  const LD=(G.contraLen*2.5+(circ?G.circLen*4:0))*SOIL_LINES[p.soil];
+  const tLines=3+LD/(0.55*infT), tTrain=4+B/25+p.trainKm/(p.water?28:11);
+  const Tpre=Math.max(tLines,tTrain)+1;
+  const Cfull=0.07*p.guns*share*(nA===2?1.24:1)+0.0003*p.inf;
+  let pf=1,best=null,Fres=0;
+  for(let it=0;it<6;it++){
+    Fres=(1-sup)*pf;
+    let pick=null;
+    for(const f of fronts){ const r=stagesFor(p,fi.hasOW[f],Fres,S,acc,Ba); r.T=r.L.reduce((s,x)=>s+x[1],0); r.front=f; if(!pick||r.T<pick.T)pick=r; }
+    best=pick;
+    const L=p.powder/Cfull, pnew=Math.min(1,L/Math.max(1,best.T));
+    pf=(pf+pnew)/2;
+  }
+  let Topen=best.T, Tfall=Tpre+Topen, famine=false, frac=1;
+  if(p.food+5<Tfall){ famine=true; const Tf=Math.max(Tpre+1,p.food+5); frac=Math.max(0,(Tf-Tpre)/Topen); Tfall=Tf; }
+  let combat=0;
+  best.L.forEach((x,i)=>{ const daily=x[2]==='dig'&&i<4; combat+=x[3]*(daily?nA:(nA===2?1.4:1)); });
+  combat=combat*frac+(Tpre*6);
+  const battle=mode==='cover'&&Tfall>p.relief?0.12*LN.cover:0; combat+=battle;
+  const sick=army*Tfall*(p.soil==='wet'?0.0026:0.0011);
+  const powderA=B*0.16*Math.max(0,Topen*frac-1)+(best.how==='mine'?40:0);
+  const powderD=Math.min(p.powder,Cfull*Topen*frac);
+  let reason='';
+  if(Tfall>p.season)reason='Runs past the end of the season';
+  else if(p.relief>0&&mode==='none'&&Tfall>p.relief)reason=`Relief army arrives on day ${p.relief}`;
+  const stages=[['Investment, lines and siege train',Tpre,'pre',0,0]];
+  let t=Tpre;
+  for(const x of best.L){ if(famine&&t>=Tfall)break; const dur=famine?Math.min(x[1],Tfall-t):x[1]; stages.push([x[0],dur,x[2],x[3],t]); t+=dur; }
+  stages[0][4]=0;
+  if(famine) stages.push(['Garrison out of food; surrenders',0.001,'wait',0,Tfall]);
+  return {method:'regular',fronts,front:best.front,nA,B,g,guard,acc,circ,mode,LN,trenchMen,army,cav:cavA,Tpre,Topen,T:Tfall,famine,cas:combat,sick,
+    cost:army*Tfall+p.lambda*(combat+sick),feasible:!reason,reason,stages,how:best.how,Fres,S,pf,powderA,powderD,linesMen,hasOW:fi.hasOW[best.front]};
+}
+function evalBlockade(p,G,mode){
+  const circ=mode==='lines';
+  const LN=linesNeed(p,G,mode), linesMen=LN.lineMen;
+  const cavA=Math.max(3000,0.25*linesMen), army=linesMen+cavA+LN.cover;
+  const LD=(G.contraLen*2.5+(circ?G.circLen*4:0))*SOIL_LINES[p.soil];
+  const Tpre=3+LD/(0.55*linesMen)+1;
+  const T=Math.max(Tpre+1,p.food+5);
+  const battle=mode==='cover'&&T>p.relief?0.12*LN.cover:0;
+  const cas=4*T+battle, sick=army*T*(p.soil==='wet'?0.0026:0.0011);
+  let reason='';
+  if(T>p.season)reason='Runs past the end of the season';
+  else if(p.relief>0&&mode==='none'&&T>p.relief)reason=`Relief army arrives on day ${p.relief}`;
+  return {method:'blockade',circ,mode,LN,trenchMen:0,army,cav:cavA,Tpre,T,cas,sick,cost:army*T+p.lambda*(cas+sick),feasible:!reason,reason,
+    stages:[['Investment and lines',Tpre,'pre',0,0],['Blockade until the food runs out',T-Tpre,'wait',0,Tpre]],nA:0,powderA:0,powderD:0,famine:true};
+}
+function optimise(p){
+  const G=geom(p),fi=frontInfo(p),choices=attackChoices(p,fi),all=[];
+  const modes=p.relief>0&&p.reliefSize>0?['lines','cover','none']:['none'];
+  for(const circ of modes){
+    all.push(evalBlockade(p,G,circ));
+    for(const fr of choices)for(const B of [24,36,48,64,84,110])for(const g of [0.4,0.7,1.0,1.3])for(const acc of [false,true])
+      all.push(evalRegular(p,G,fi,fr,B,g,acc,circ));
+  }
+  const feas=all.filter(x=>x.feasible).sort((a,b)=>a.cost-b.cost);
+  const best=feas[0]||[...all].sort((a,b)=>a.T-b.T)[0];
+  return {G,fi,all,best,anyFeasible:feas.length>0};
+}
+
+/* ---------------- controls ---------------- */
+function buildControls(){
+  const root=$('#controls'); root.innerHTML='';
+  for(const grp of SCHEMA){
+    const fs=document.createElement('fieldset');
+    fs.innerHTML=`<legend>${grp.g}</legend>`;
+    for(const it of grp.items){
+      const id='c_'+it.k, d=document.createElement('div');
+      if(it.t==='range'){
+        d.className='ctl';
+        d.innerHTML=`<label for="${id}"><span>${it.label}</span><output id="${id}_o"></output></label><input type="range" id="${id}" min="${it.min}" max="${it.max}" step="${it.step}">`+(it.hint?`<p class="hint">${it.hint}</p>`:'');
+      }else if(it.t==='select'){
+        d.className='ctl sel';
+        d.innerHTML=`<label for="${id}"><span>${it.label}</span><select id="${id}">${it.opts.map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('')}</select></label>`;
+      }else{
+        d.innerHTML=`<label class="chk" for="${id}"><input type="checkbox" id="${id}">${it.label}</label>`;
+      }
+      fs.appendChild(d);
+      const el=d.querySelector('#'+id);
+      el.addEventListener('input',()=>{
+        P[it.k]=it.t==='range'?+el.value:it.t==='check'?el.checked:el.value;
+        if(it.k==='N')clampDeps();
+        syncOutputs(); recompute();
+      });
+    }
+    root.appendChild(fs);
+  }
+}
+function clampDeps(){
+  P.owFronts=Math.min(P.owFronts,P.N); P.inund=Math.min(P.inund,P.N-1);
+  $('#c_owFronts').max=P.N; $('#c_inund').max=P.N-1;
+  $('#c_owFronts').value=P.owFronts; $('#c_inund').value=P.inund;
+}
+function syncControls(){
+  clampDeps();
+  for(const grp of SCHEMA)for(const it of grp.items){
+    const el=$('#c_'+it.k);
+    if(it.t==='check')el.checked=!!P[it.k]; else el.value=P[it.k];
+  }
+  syncOutputs();
+}
+function syncOutputs(){
+  for(const grp of SCHEMA)for(const it of grp.items)if(it.t==='range')$('#c_'+it.k+'_o').textContent=it.f(P[it.k]);
+}
+
+/* ---------------- rendering: text ---------------- */
+let R=null;
+const MODE_NAME={lines:'double lines',cover:'covering army',none:'contravallation only'};
+function planName(x){
+  if(x.method==='blockade')return `Blockade · ${MODE_NAME[x.mode]}`;
+  return `${x.nA===2?'Two attacks':'One attack'} · ${x.acc?'accelerated':'methodical'} · ${MODE_NAME[x.mode]}`;
+}
+function describe(x,p,G){
+  const owName=OW[p.outwork]?.name;
+  let s='';
+  if(!R.anyFeasible) s+=`<span class="flag bad">No plan works</span>Every plan runs out of season or is caught by the relief army. Shown is the quickest one. `;
+  if(x.method==='blockade'){
+    s+=`<b>Blockade.</b> Invest with ${fmt(x.army)} men and wait for the garrison's ${p.food} days of food to run out. `;
+    s+=x.mode==='lines'?`Circumvallation (${km(G.circLen)}) keeps out the relief army; contravallation (${km(G.contraLen)}) holds in the garrison. `:x.mode==='cover'?`A covering army of ${fmt(x.LN.cover)} meets the relief army in the field (expect about ${fmt(0.12*x.LN.cover)} casualties in the battle); only contravallation (${km(G.contraLen)}) is dug. `:`Only contravallation (${km(G.contraLen)}) is dug. `;
+    s+=`No siege train, no trenches, but the army sits for ${Math.round(x.T)} days.`;
+    return s;
+  }
+  s+=`<b>Invest with ${fmt(x.army)} men</b>, ${fmt(x.cav)} of them horse. `;
+  const LN=x.LN;
+  s+=x.mode==='lines'?`Dig circumvallation (${km(G.circLen)}) against the relief army and contravallation (${km(G.contraLen)}) against sorties. Only troops within ${p.reach} km of a point under attack can help it, so the circumvallation needs ${fmt(LN.circ)} men to stop ${fmt(p.reliefSize)} and the contravallation ${fmt(LN.contra)} to stop a breakout by ${fmt(LN.Xg)}; ${fmt(x.linesMen)} in the camps cover both. `
+    :x.mode==='cover'?`Send a covering army of ${fmt(LN.cover)} to meet the ${fmt(p.reliefSize)}-strong relief army in the field instead of building circumvallation, accepting a battle that costs about ${fmt(0.12*LN.cover)} casualties. The contravallation (${km(G.contraLen)}) needs ${fmt(LN.contra)} men to stop a breakout by ${fmt(LN.Xg)}. `
+           :`Dig only contravallation (${km(G.contraLen)}); ${p.relief&&p.reliefSize?`the place falls on day ${Math.round(x.T)}, before relief arrives on day ${p.relief}`:'no relief army is expected'}; holding it against a breakout by ${fmt(LN.Xg)} takes ${fmt(LN.contra)} men. `;
+  const floodTxt=p.inund?`, avoiding the ${p.inund} flooded front${p.inund>1?'s':''}`:'';
+  s+=`${x.nA===2?'<b>Two joined attacks</b> on adjacent fronts':'<b>One attack</b>'} on ${x.hasOW?`a front covered by a ${owName}`:'a dry front without an advanced work'}${floodTxt}. `;
+  s+=`<b>${x.B} siege guns</b>, mostly in ricochet batteries on the prolongations of the faces; they silence about ${Math.round((1-x.Fres/Math.max(x.pf,1e-6))*100)}% of the defending fire. `;
+  s+=`Trench guard of ${fmt(x.guard)} a night, relieved in three turns. `;
+  s+=x.acc?'Accelerated tempo: the covered way and breaches are stormed, trading men for days. ':'Methodical tempo: every lodgement is sapped, not stormed. ';
+  s+=`The bastion is breached by ${x.how}. `;
+  if(x.pf<0.97)s+=`The garrison's powder runs short and its fire falls to about ${Math.round(x.pf*100)}%. `;
+  if(x.famine)s+=`<b>The garrison runs out of food on day ${Math.round(x.T)}</b>, before the breach is ready. `;
+  return s;
+}
+function renderText(){
+  const x=R.best,p=P,G=R.G;
+  const days=Math.round(x.T);
+  $('#verdict').innerHTML=`
+   <div class="fig"><span class="k">Falls on day</span><span class="v">${days}</span><span class="s">${Math.round(x.Tpre)} before the trench · ${Math.round(x.T-x.Tpre)} open</span></div>
+   <div class="fig"><span class="k">Besieging army</span><span class="v">${fmt(x.army)}</span><span class="s">${(x.army/(p.inf+p.cav)).toFixed(1)} × garrison · lines ${fmt(x.LN.lineMen)}${x.trenchMen?` · trenches ${fmt(x.trenchMen)}`:''}${x.LN.cover?` · covering ${fmt(x.LN.cover)}`:''}</span></div>
+   <div class="fig"><span class="k">Losses</span><span class="v">${fmt(x.cas+x.sick)}</span><span class="s">${fmt(x.cas)} fire · ${fmt(x.sick)} sick</span></div>
+   <div class="fig"><span class="k">Siege bill</span><span class="v">${(x.cost/1e6).toFixed(2)}M</span><span class="s">man-days · ${fmt(x.powderA)} t powder spent</span></div>`;
+  $('#plan').innerHTML=describe(x,p,G);
+
+  const T=Math.max(1,x.T);
+  $('#gantt').innerHTML=x.stages.map(s=>{
+    const st=s[4],du=s[1];
+    const end=st+du;
+    const lbl=du<0.01?`d ${Math.round(st)}`:`d ${Math.round(st)}–${Math.round(end)}`;
+    return `<div class="grow"><span>${s[0]}</span><div class="track"><div class="bar ${s[2]}" style="left:${st/T*100}%;width:${Math.max(0.6,du/T*100)}%"></div></div><span class="d">${lbl}</span></div>`;
+  }).join('');
+
+  // alternatives: best per category
+  const cats=new Map();
+  for(const a of R.all){
+    const k=planName(a);
+    const cur=cats.get(k);
+    const better=!cur||(a.feasible&&!cur.feasible)||(a.feasible===cur.feasible&&(a.feasible?a.cost<cur.cost:a.T<cur.T));
+    if(better)cats.set(k,a);
+  }
+  const rows=[...cats.values()].sort((a,b)=>(b.feasible-a.feasible)||(a.cost-b.cost));
+  $('#alts').innerHTML=`<thead><tr><th>Plan</th><th class="n">Guns</th><th class="n">Days</th><th class="n">Army</th><th class="n">Losses</th><th class="n">Bill</th><th>Problem</th></tr></thead><tbody>`+
+    rows.map(a=>`<tr class="${a===x?'best':''}"><td>${planName(a)}</td><td class="n">${a.B||'–'}</td><td class="n">${Math.round(a.T)}</td><td class="n">${fmt(a.army)}</td><td class="n">${fmt(a.cas+a.sick)}</td><td class="n">${(a.cost/1e6).toFixed(2)}M</td><td class="why">${a.reason||(a.famine&&a.method==='regular'?'<span style="color:var(--muted)">falls by famine</span>':'')}</td></tr>`).join('')+'</tbody>';
+
+  // feature values
+  const F=[
+    ['Ravelins',p=>p.ravelins,p=>({...p,ravelins:false})],
+    [`${(OW[P.outwork]?.name||'').replace(/^./,c=>c.toUpperCase())}s on ${P.owFronts} fronts`,p=>OW[p.outwork]&&p.owFronts>0,p=>({...p,owFronts:0})],
+    ['Counterguards',p=>p.counterguards,p=>({...p,counterguards:false})],
+    ['Traverses in the covered way',p=>p.traverses,p=>({...p,traverses:false})],
+    ['Countermines',p=>p.countermines!=='none',p=>({...p,countermines:'none'})],
+    ['Wet ditch',p=>p.ditch==='wet',p=>({...p,ditch:'dry'})],
+    ['Earth rampart (vs masonry)',p=>p.revet==='earth',p=>({...p,revet:'masonry'})],
+    ['Orillons and retired flanks',p=>p.orillons,p=>({...p,orillons:false})],
+    ['Tenailles',p=>p.tenailles,p=>({...p,tenailles:false})],
+    ['Retrenchments',p=>p.retrench,p=>({...p,retrench:false})],
+    ['Inundations',p=>p.inund>0,p=>({...p,inund:0})],
+    ['Difficult ground',p=>p.soil!=='normal',p=>({...p,soil:'normal'})],
+    ['Last third of the relief army',()=>P.relief>0&&P.reliefSize>0,p=>({...p,reliefSize:Math.round(p.reliefSize/1.5)})],
+    ['Second half of the garrison',()=>true,p=>({...p,inf:Math.round(p.inf/2),cav:Math.round(p.cav/2)})],
+    ['Second half of the guns',()=>true,p=>({...p,guns:Math.max(5,Math.round(p.guns/2))})],
+    ['Second half of the powder',()=>true,p=>({...p,powder:Math.max(5,Math.round(p.powder/2))})],
+    ['Second half of the food',()=>true,p=>({...p,food:Math.max(10,Math.round(p.food/2))})],
+    [`Two more bastions (larger trace)`,()=>P.N<=10,p=>({...p,N:p.N-2<4?4:p.N-2,owFronts:Math.min(p.owFronts,Math.max(4,p.N-2)),inund:Math.min(p.inund,Math.max(4,p.N-2)-1)})],
+  ];
+  const sign=(v,d=0)=>{const r=d?v.toFixed(d):Math.round(v);return (v>0.5?'+':'')+(d?r:fmt(v));};
+  const cls=v=>v>0.5?'pos':v<-0.5?'neg':'';
+  const out=[];
+  for(const [name,has,off] of F){
+    if(!has(P))continue;
+    const q=off(P); const b=optimise(q).best;
+    const dT=x.T-b.T, dL=(x.cas+x.sick)-(b.cas+b.sick), dA=x.army-b.army, dC=(x.cost-b.cost)/1e6;
+    const changed=planName(b)!==planName(x)?planName(b):'same';
+    out.push(`<tr><td>${name}</td><td class="n ${cls(dT)}">${sign(dT)}</td><td class="n ${cls(dA)}">${sign(dA)}</td><td class="n ${cls(dL)}">${sign(dL)}</td><td class="n ${cls(dC*1e3)}">${(dC>0?'+':'')+dC.toFixed(2)}M</td><td style="color:var(--muted);font-size:.84rem">${changed}</td></tr>`);
+  }
+  $('#feat').innerHTML=`<thead><tr><th>Feature</th><th class="n">Days</th><th class="n">Army</th><th class="n">Losses</th><th class="n">Bill</th><th>Attacker's plan without it</th></tr></thead><tbody>${out.join('')}</tbody>`;
+}
+
+/* ---------------- rendering: map ---------------- */
+const V2={add:(a,b)=>[a[0]+b[0],a[1]+b[1]],sub:(a,b)=>[a[0]-b[0],a[1]-b[1]],mul:(a,k)=>[a[0]*k,a[1]*k],len:a=>Math.hypot(a[0],a[1])};
+V2.unit=a=>{const l=V2.len(a)||1;return [a[0]/l,a[1]/l];};
+const polar=(r,a)=>[r*Math.cos(a),r*Math.sin(a)];
+
+function traceGeom(G,p,rot){
+  const {add,sub,mul,len,unit}=V2;
+  const N=p.N,s=p.side,Rr=G.R,pfac=N<=4?1/8:N===5?1/7:1/6,pp=s*pfac,f=s*2/7;
+  const V=[...Array(N)].map((_,i)=>polar(Rr,rot+i*2*Math.PI/N));
+  const sides=[],enc=[];
+  for(let i=0;i<N;i++){
+    const A=V[i],B=V[(i+1)%N],M=mul(add(A,B),.5),n=unit(M),t=unit(sub(B,A)),P0=sub(M,mul(n,pp));
+    const uAP=unit(sub(P0,A)),uBP=unit(sub(P0,B));
+    const EA=add(A,mul(uAP,f)),EB=add(B,mul(uBP,f)),d=len(sub(EA,EB));
+    const FA=add(B,mul(uBP,f+d)),FB=add(A,mul(uAP,f+d));
+    sides.push({A,B,M,n,t,EA,EB,FA,FB}); enc.push(A,EA,FA,FB,EB);
+  }
+  const loc=(sd,u,v)=>add(sd.M,add(mul(sd.t,u*s),mul(sd.n,v*s)));
+  const ravs=p.ravelins?sides.map(sd=>[[-0.20,-0.07],[-0.23,0.05],[0,0.30],[0.23,0.05],[0.20,-0.07]].map(([u,v])=>loc(sd,u,v))):[];
+  const fi=frontInfo(p),openW=[],closedW=[];
+  const shapes={
+    lunette:[[-0.10,0.40],[-0.13,0.49],[0,0.60],[0.13,0.49],[0.10,0.40]],
+    hornwork:[[-0.36,0.10],[-0.40,0.70],[-0.27,0.66],[-0.25,0.60],[0.25,0.60],[0.27,0.66],[0.40,0.70],[0.36,0.10]],
+    crownwork:[[-0.40,0.10],[-0.45,0.80],[-0.32,0.76],[-0.30,0.70],[-0.10,0.74],[-0.08,0.80],[0,0.92],[0.08,0.80],[0.10,0.74],[0.30,0.70],[0.32,0.76],[0.45,0.80],[0.40,0.10]]
+  };
+  sides.forEach((sd,i)=>{ if(!fi.hasOW[i])return; const pts=shapes[p.outwork].map(([u,v])=>loc(sd,u,v)); (p.outwork==='lunette'?closedW:openW).push(pts); });
+  const cgs=[];
+  if(p.counterguards){
+    for(let i=0;i<N;i++){
+      const E1=sides[(i-1+N)%N].EB,E2=sides[i].EA,Vi=V[i],off=0.11*s;
+      cgs.push([E1,Vi,E2].map(q=>add(q,mul(unit(q),off))));
+    }
+  }
+  return {V,sides,enc,ravs,openW,closedW,cgs,fi};
+}
+
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+
+function draw(){
+  if(!R)return;
+  const cv=$('#map'),box=cv.parentElement;
+  drawOn(cv,box.clientWidth,box.clientHeight,P,R,view,{legend:true});
+}
+function drawOn(cv,W,H,p,R,view,opts){
+  const dpr=window.devicePixelRatio||1;
+  if(!W||!H)return;
+  cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr);
+  const ctx=cv.getContext('2d');
+  const C={paper:css('--paper'),ink:css('--ink'),muted:css('--muted'),accent:css('--accent'),accentInk:css('--accent-ink'),lines:css('--lines'),water:css('--water'),waterfill:css('--waterfill'),
+    glacis:css('--glacis'),cw:css('--cw'),dry:css('--dryditch'),rampart:css('--rampart'),town:css('--town'),street:css('--street'),camp:css('--camp')};
+  const G=R.G,x=R.best,N=p.N;
+  const reg=x.method==='regular';
+  let rot;
+  if(reg&&x.nA===2) rot=Math.PI/2-(x.fronts[0]+1)*2*Math.PI/N;
+  else if(reg) rot=Math.PI/2-Math.PI/N-x.front*2*Math.PI/N;
+  else { const fi=R.fi; let i=fi.flooded.findIndex(f=>!f); if(i<0)i=0; rot=Math.PI/2-Math.PI/N-i*2*Math.PI/N; }
+  const T=traceGeom(G,p,rot);
+
+  let k,fx,fy;
+  const half=Math.min(W,H)/2;
+  if(view==='whole'){ k=(half-14)/(G.circR+120); fx=0; fy=0; }
+  else if(view==='fort'){ k=(half-10)/opts.extent; fx=0; fy=0; }
+  else { const E=Math.max(760,0.9*p.side+560); k=half/E; fx=0; fy=G.R+300; }
+  const cx=W/2,cy=H/2;
+  const toS=q=>[cx+(q[0]-fx)*k,cy+(q[1]-fy)*k];
+  const world=()=>ctx.setTransform(dpr*k,0,0,dpr*k,dpr*(cx-fx*k),dpr*(cy-fy*k));
+  const screen=()=>ctx.setTransform(dpr,0,0,dpr,0,0);
+  const px=v=>v/k;
+
+  screen(); ctx.fillStyle=C.paper; ctx.fillRect(0,0,W,H);
+  world();
+
+  const path=(pts,closed)=>{ctx.beginPath();pts.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));if(closed)ctx.closePath();};
+
+  // inundations
+  const outerR=G.circR+400;
+  T.fi.flooded.forEach((fl,i)=>{
+    if(!fl)return;
+    const a0=rot+i*2*Math.PI/N,a1=a0+2*Math.PI/N;
+    ctx.beginPath(); ctx.arc(0,0,G.Rout-30,a0,a1); ctx.arc(0,0,outerR,a1,a0,true); ctx.closePath();
+    ctx.fillStyle=C.waterfill; ctx.fill();
+    ctx.save(); ctx.clip(); ctx.strokeStyle=C.water; ctx.globalAlpha=.35; ctx.lineWidth=px(1);
+    const step=px(7); for(let yy=-outerR;yy<outerR;yy+=step){ctx.beginPath();ctx.moveTo(-outerR,yy);ctx.lineTo(outerR,yy);ctx.stroke();}
+    ctx.restore();
+  });
+
+  // lines and camps
+  const redan=(r,sign)=>{
+    const n=Math.max(24,Math.round(2*Math.PI*r/260)),pts=[];
+    for(let j=0;j<n;j++){const a=j*2*Math.PI/n,da=2*Math.PI/n;
+      pts.push(polar(r,a),polar(r,a+da*0.36),polar(r+sign*48,a+da*0.5),polar(r,a+da*0.64));}
+    path(pts,true);
+  };
+  const circ=x.circ;
+  ctx.strokeStyle=C.lines; ctx.lineJoin='miter';
+  ctx.lineWidth=px(1.8); redan(G.contraR,-1); ctx.stroke();
+  if(circ){ ctx.lineWidth=px(2.2); redan(G.circR,1); ctx.stroke(); }
+  const campR=circ?(G.contraR+G.circR)/2:G.contraR+260;
+  const nc=Math.round(2*Math.PI*campR/430);
+  ctx.fillStyle=C.camp;
+  for(let j=0;j<nc;j++){ const a=j*2*Math.PI/nc+0.03,q=polar(campR,a);
+    ctx.save(); ctx.translate(q[0],q[1]); ctx.rotate(a+Math.PI/2); ctx.fillRect(-80,-22,160,44); ctx.restore(); }
+  if(x.mode==='cover'){ ctx.fillStyle=C.lines; for(let j=-3;j<=3;j++){ const q=polar(G.contraR+700,-Math.PI/2+j*0.07); ctx.save(); ctx.translate(q[0],q[1]); ctx.rotate(-Math.PI/2+j*0.07+Math.PI/2); ctx.fillRect(-90,-25,180,50); ctx.restore(); } }
+  // park
+  if(reg){ const q=polar(G.contraR-170,Math.PI/2); ctx.save(); ctx.translate(q[0],q[1]); ctx.fillStyle=C.accentInk; ctx.fillRect(-110,-45,220,90); ctx.restore(); }
+
+  // fortress
+  const closed=[T.enc,...T.ravs,...T.closedW], open=[...T.openW,...T.cgs];
+  const strokeAll=(w,col)=>{ ctx.strokeStyle=col; ctx.lineWidth=w; ctx.lineJoin='round'; ctx.lineCap='round';
+    closed.forEach(pts=>{path(pts,true);ctx.stroke();}); open.forEach(pts=>{path(pts,false);ctx.stroke();}); };
+  const dw=G.ditchW;
+  strokeAll(2*(dw+G.cw+G.glacis),C.glacis);
+  strokeAll(2*(dw+G.cw),C.cw);
+  strokeAll(2*dw,p.ditch==='wet'?C.water:C.dry);
+  // town
+  path(T.enc,true); ctx.fillStyle=C.town; ctx.fill();
+  ctx.save(); path(T.enc,true); ctx.clip();
+  ctx.strokeStyle=C.street; ctx.lineWidth=px(1); const sp=Math.max(55,p.side/6);
+  for(let v=-G.R;v<=G.R;v+=sp){ctx.beginPath();ctx.moveTo(-G.R,v);ctx.lineTo(G.R,v);ctx.stroke();ctx.beginPath();ctx.moveTo(v,-G.R);ctx.lineTo(v,G.R);ctx.stroke();}
+  ctx.fillStyle=C.paper; ctx.fillRect(-sp*0.6,-sp*0.6,sp*1.2,sp*1.2);
+  ctx.strokeStyle=C.rampart; ctx.lineWidth=2*0.07*p.side; path(T.enc,true); ctx.stroke();
+  ctx.restore();
+  ctx.strokeStyle=C.ink; ctx.lineWidth=px(1); path(T.enc,true); ctx.stroke();
+  ctx.fillStyle=C.rampart;
+  [...T.ravs,...T.closedW].forEach(pts=>{path(pts,true);ctx.fill();ctx.strokeStyle=C.ink;ctx.lineWidth=px(.8);ctx.stroke();});
+  open.forEach(pts=>{ ctx.strokeStyle=C.rampart; ctx.lineWidth=0.06*p.side; ctx.lineCap='butt'; path(pts,false); ctx.stroke(); });
+
+  // siege works
+  const labels=[];
+  if(reg){
+    const {add,sub,mul,unit}=V2;
+    const nA=x.nA,f0=x.fronts[0];
+    const owHere=x.fronts.some(i=>T.fi.hasOW[i]);
+    const RcwF=Math.max(G.bCW,G.rCW,owHere?G.oCW:0);
+    const r3=RcwF+60,r2=RcwF+330,r1=RcwF+600;
+    const a0=rot+f0*2*Math.PI/N,a1=a0+nA*2*Math.PI/N;
+    const trench=(draw)=>{ ctx.strokeStyle=C.accent; ctx.lineWidth=px(4.2); ctx.lineCap='round'; ctx.lineJoin='round'; draw(); ctx.stroke(); ctx.strokeStyle=C.paper; ctx.lineWidth=px(1.4); draw(); ctx.stroke(); };
+    [[r1,320,'1st parallel'],[r2,210,'2nd parallel'],[r3,90,'3rd parallel']].forEach(([r,ext,nm])=>{
+      const e=ext/r; trench(()=>{ctx.beginPath();ctx.arc(0,0,r,a0-e,a1+e);});
+      labels.push([polar(r,a1+e+18/r),nm,'accent']);
+    });
+    // communications back to park
+    const park=polar(G.contraR-170,Math.PI/2);
+    [-1,1].forEach(sg=>{ const start=polar(r1,Math.PI/2+sg*0.35*(a1-a0)); trench(()=>{const pts=[start];
+      const n=6;for(let j=1;j<=n;j++){const q=add(start,mul(sub(park,start),j/n)); const perp=unit([-(park[1]-start[1]),park[0]-start[0]]); pts.push(j<n?add(q,mul(perp,(j%2?1:-1)*40)):q);} path(pts,false);}); });
+    // capitals & zig-zags
+    const caps=[]; for(let j=0;j<=2*nA;j++)caps.push(a0+j*Math.PI/N);
+    caps.forEach((a,j)=>{
+      const isB=j%2===0; const crest=isB?G.bCW:(T.fi.hasOW[(f0+(j-1)/2)%N]?G.oCW:(p.ravelins?G.rCW:G.bCW*0.92));
+      const pts=[]; let side=1;
+      for(let r=r1+40;r>r3;r-=80){ const q=polar(r,a); const perp=polar(1,a+Math.PI/2); pts.push(add(q,mul(perp,side*42))); side=-side; }
+      pts.push(polar(r3,a)); pts.push(polar(crest+14,a));
+      trench(()=>path(pts,false));
+      // lodgement crowning the covered way
+      const e=55/crest; trench(()=>{ctx.beginPath();ctx.arc(0,0,crest+10,a-e,a+e);});
+    });
+    // ricochet batteries on face prolongations
+    const fireLines=[],bats=[];
+    const faceSet=[];
+    for(let j=0;j<=nA;j++){ const vi=(f0+j)%N; const Vv=T.V[vi]; faceSet.push([T.sides[(vi-1+N)%N].EB,Vv]); faceSet.push([T.sides[vi].EA,Vv]); }
+    for(let j=0;j<nA;j++){ const fr=(f0+j)%N; if(p.ravelins){ const rv=T.ravs[fr]; faceSet.push([rv[1],rv[2]]); faceSet.push([rv[3],rv[2]]); } }
+    const rb=(r1+r2)/2;
+    faceSet.forEach(([E,S])=>{
+      const d=unit(sub(S,E)); const b=S[0]*d[0]+S[1]*d[1], c=S[0]**2+S[1]**2-rb*rb; const disc=b*b-c; if(disc<0)return;
+      const tt=-b+Math.sqrt(disc); const pos=add(S,mul(d,tt));
+      fireLines.push([pos,E]); bats.push([pos,d,64,18]);
+    });
+    // breaching batteries on the covered-way crest
+    for(let j=0;j<nA;j++){ const fr=(f0+j)%N, sd=T.sides[fr];
+      [[sd.A,sd.EA],[sd.B,sd.EB]].forEach(([S,E])=>{ const mid=mul(add(S,E),.5); let nrm=unit([-(E[1]-S[1]),E[0]-S[0]]); if(nrm[0]*mid[0]+nrm[1]*mid[1]<0)nrm=mul(nrm,-1);
+        bats.push([add(mid,mul(nrm,dw+G.cw+10)),nrm,46,14,true]); });
+      if(p.ravelins){ const rv=T.ravs[fr]; [[rv[1],rv[2]],[rv[3],rv[2]]].forEach(([A,B])=>{ const mid=mul(add(A,B),.5); let nrm=unit([-(B[1]-A[1]),B[0]-A[0]]); if(nrm[0]*mid[0]+nrm[1]*mid[1]<0)nrm=mul(nrm,-1);
+        bats.push([add(mid,mul(nrm,dw*0.8+G.cw+8)),nrm,40,12,true]); }); }
+    }
+    ctx.save(); ctx.setLineDash([px(4),px(4)]); ctx.strokeStyle=C.lines; ctx.globalAlpha=.75; ctx.lineWidth=px(1.1);
+    fireLines.forEach(([a,b])=>{ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();});
+    ctx.restore();
+    bats.forEach(([q,d,w,h,breach])=>{ ctx.save(); ctx.translate(q[0],q[1]); ctx.rotate(Math.atan2(d[1],d[0])+Math.PI/2);
+      ctx.fillStyle=breach?C.lines:C.accentInk; ctx.fillRect(-w/2,-h/2,w,h);
+      ctx.strokeStyle=C.paper; ctx.lineWidth=px(1); for(let u=-w/2+w/5;u<w/2-1;u+=w/5){ctx.beginPath();ctx.moveTo(u,-h/2);ctx.lineTo(u,0);ctx.stroke();}
+      ctx.restore(); });
+    if(view==='whole'){ labels.push([polar(G.contraR-170,Math.PI/2+260/G.contraR),'Park','ink']); }
+  }
+  if(view==='whole'){
+    labels.push([polar(G.contraR,-Math.PI/2-0.05),'Contravallation','lines']);
+    if(circ)labels.push([polar(G.circR,-Math.PI/2-0.05),'Circumvallation','lines']);
+    if(x.mode==='cover')labels.push([polar(G.contraR+820,-Math.PI/2),'Covering army','lines']);
+  }
+  T.fi.flooded.forEach((fl,i)=>{ if(!fl)return; const a=rot+(i+0.5)*2*Math.PI/N; const r=view==='whole'?(G.contraR+G.Rout)/2:G.Rout+260; labels.push([polar(r,a),'Inundation','water']); });
+
+  // labels in screen space
+  screen();
+  ctx.font='500 12px "Alegreya Sans", system-ui, sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  labels.forEach(([q,t,col])=>{ const s=toS(q); if(s[0]<-40||s[0]>W+40||s[1]<-10||s[1]>H+10)return;
+    ctx.lineWidth=3; ctx.strokeStyle=C.paper; ctx.strokeText(t,s[0],s[1]);
+    ctx.fillStyle=col==='accent'?C.accentInk:col==='lines'?C.lines:col==='water'?C.water:C.ink; ctx.fillText(t,s[0],s[1]); });
+  // scale bar
+  const target=110/k; const nice=[100,200,250,500,1000,2000].reduce((a,b)=>Math.abs(b-target)<Math.abs(a-target)?b:a);
+  const bl=nice*k, bx=14, by=H-18;
+  ctx.fillStyle=C.paper; ctx.globalAlpha=.85; ctx.fillRect(bx-6,by-22,bl+120,32); ctx.globalAlpha=1;
+  ctx.strokeStyle=C.ink; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(bx,by-5); ctx.lineTo(bx,by); ctx.lineTo(bx+bl,by); ctx.lineTo(bx+bl,by-5); ctx.stroke();
+  ctx.fillStyle=C.ink; ctx.textAlign='left'; ctx.font='11px "IBM Plex Mono", monospace';
+  ctx.fillText(`${nice} m · ${Math.round(nice/TOISE)} toises`,bx,by-13);
+  ctx.textAlign='right'; ctx.fillStyle=C.muted; ctx.font='italic 12px "Alegreya Sans", sans-serif';
+  ctx.fillText(reg?'Attack from the south':'Blockade only: no trenches',W-12,H-14);
+
+  if(opts.legend)$('#legend').innerHTML=[
+    ['var(--accent)','Parallels and saps'],['var(--accent-ink)','Ricochet batteries'],['var(--lines)','Breaching batteries, lines, fire'],
+    ['var(--camp)','Camps'],['var(--water)','Water'],['var(--rampart)','Ramparts']]
+    .map(([c,t])=>`<span><i style="background:${c}"></i>${t}</span>`).join('');
+}
+
+/* ---------------- wiring ---------------- */
+function recompute(){ R=optimise(P); renderText(); draw(); }
+document.querySelectorAll('[data-preset]').forEach(b=>b.addEventListener('click',()=>{ P={...PRESETS[b.dataset.preset]}; syncControls(); recompute(); }));
+$('#vWhole').addEventListener('click',()=>{view='whole';$('#vWhole').setAttribute('aria-pressed','true');$('#vFront').setAttribute('aria-pressed','false');draw();});
+$('#vFront').addEventListener('click',()=>{view='front';$('#vFront').setAttribute('aria-pressed','true');$('#vWhole').setAttribute('aria-pressed','false');draw();});
+new ResizeObserver(()=>draw()).observe($('#map').parentElement);
+try{ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw); }catch(e){}
+new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(draw);
+
+/* ---------------- designer: cheapest fortress for a given expense ---------------- */
+const DS={expanded:new Set(),pool:new Map(),evals:0,running:false,budget:0,selKey:null,metric:'bill',target:500,lastDraw:0};
+const LEVELS={
+  N:[4,5,6,7,8,9,10,11,12],
+  ravelins:[false,true],orillons:[false,true],tenailles:[false,true],retrench:[false,true],traverses:[false,true],counterguards:[false,true],
+  revet:['earth','masonry'],ditch:['dry','wet'],countermines:['none','partial','full'],outwork:['none','lunette','hornwork','crownwork'],
+  inund:[0,1,2,3,4,5,6,7,8],
+  inf:[600,800,1000,1300,1600,2000,2500,3000,3600,4300,5200,6200,7500,9000,11000,13000,16000,20000,25000,30000],
+  cavShare:[0,0.05,0.1,0.15,0.2,0.3],
+  guns:[20,30,45,60,80,100,130,170,220,300],
+  powder:[20,30,45,65,90,120,160,220,300,400,550,750],
+  food:[30,45,60,80,100,120,150,180,210,240,300,365]
+};
+const VARS=Object.keys(LEVELS);
+const OWMEN={lunette:100,hornwork:400,crownwork:600}, OWCOST={lunette:50e3,hornwork:250e3,crownwork:450e3};
+function site(){return {side:+$('#d_side').value,soil:$('#d_soil').value,water:$('#d_water').checked,flood:+$('#d_flood').value,years:+$('#d_years').value};}
+function repair(ix,st){
+  const d={}; VARS.forEach((k,i)=>d[k]=LEVELS[k][ix[i]]);
+  if(!st.water)ix[VARS.indexOf('ditch')]=0;
+  const iI=VARS.indexOf('inund'); ix[iI]=Math.min(ix[iI],st.flood,d.N-1);
+  VARS.forEach((k,i)=>d[k]=LEVELS[k][ix[i]]);
+  const owF=d.outwork==='none'?0:d.N-d.inund;
+  const need=350*d.N+(d.ravelins?100*d.N:0)+(d.counterguards?100*d.N:0)+owF*(OWMEN[d.outwork]||0);
+  const inf=VARS.indexOf('inf'); while(LEVELS.inf[ix[inf]]<need&&ix[inf]<LEVELS.inf.length-1)ix[inf]++;
+  return ix;
+}
+function decode(ix,st){
+  const d={}; VARS.forEach((k,i)=>d[k]=LEVELS[k][ix[i]]);
+  d.cav=Math.round(d.inf*d.cavShare/50)*50;
+  d.owFronts=d.outwork==='none'?0:d.N-d.inund;
+  return d;
+}
+function defCost(d,st){
+  const N=d.N,mas=d.revet==='masonry',sc=st.side/360,grd={normal:1,rocky:1.25,wet:1.15}[st.soil];
+  let w=N*(mas?300e3:120e3);
+  if(d.orillons)w+=N*15e3; if(d.tenailles)w+=N*20e3; if(d.retrench)w+=N*40e3;
+  w+=N*40e3; if(d.traverses)w+=N*15e3;
+  if(d.ravelins)w+=N*(mas?130e3:80e3); if(d.counterguards)w+=N*(mas?110e3:70e3);
+  w+=d.owFronts*(OWCOST[d.outwork]||0)*(mas?1.3:1);
+  w+=N*({none:0,partial:40e3,full:120e3}[d.countermines]);
+  if(d.ditch==='wet')w+=N*10e3;
+  w+=d.inund*60e3;
+  w*=sc*grd;
+  const maint=w*(mas?0.006:0.03)*st.years; w+=maint;
+  const men=d.inf+d.cav;
+  const garrison=st.years*(d.inf*120+d.cav*350);
+  const stores=d.guns*3000+d.powder*1000+men*d.food*0.15*(1+0.2*st.years);
+  return {works:w,garrison,stores,total:w+garrison+stores};
+}
+function evalDesign(ix,st){
+  ix=repair(ix.slice(),st); const key=ix.join(',');
+  if(DS.pool.has(key))return DS.pool.get(key);
+  const d=decode(ix,st);
+  const p={...P,N:d.N,side:st.side,soil:st.soil,revet:d.revet,orillons:d.orillons,tenailles:d.tenailles,retrench:d.retrench,ditch:d.ditch,
+    traverses:d.traverses,countermines:d.countermines,ravelins:d.ravelins,counterguards:d.counterguards,outwork:d.outwork,owFronts:d.owFronts,
+    inund:d.inund,inf:d.inf,cav:d.cav,guns:d.guns,powder:d.powder,food:d.food};
+  const r=optimise(p), b=r.best, holds=!r.anyFeasible;
+  const c=defCost(d,st);
+  const e={key,ix,d,p,cost:c,holds,
+    m:{bill:holds?Infinity:b.cost,days:holds?Infinity:b.T,army:holds?Infinity:b.army,loss:holds?Infinity:b.cas+b.sick},
+    plan:holds?null:planName(b)};
+  DS.pool.set(key,e); DS.evals++;
+  return e;
+}
+function frontier(metric){
+  const arr=[...DS.pool.values()].sort((a,b)=>a.cost.total-b.cost.total);
+  const out=[]; let mx=-1;
+  for(const e of arr){ const v=e.m[metric]; if(v>mx*1.0005){out.push(e);mx=v; if(v===Infinity)break;} }
+  return out;
+}
+function mutate(ix){
+  const c=ix.slice(), n=Math.random()<0.3?2:1;
+  for(let t=0;t<n;t++){
+    const i=Math.floor(Math.random()*VARS.length), L=LEVELS[VARS[i]].length;
+    if(L<=4&&typeof LEVELS[VARS[i]][0]!=='number') c[i]=Math.floor(Math.random()*L);
+    else { const step=Math.random()<0.75?1:2; c[i]=Math.max(0,Math.min(L-1,c[i]+(Math.random()<0.5?-step:step))); }
+  }
+  return c;
+}
+function neighbours(ix){
+  const out=[];
+  VARS.forEach((k,i)=>{ const L=LEVELS[k];
+    if(typeof L[0]!=='number'){ for(let j=0;j<L.length;j++)if(j!==ix[i]){const c=ix.slice();c[i]=j;out.push(c);} }
+    else [-1,1].forEach(dj=>{const j=ix[i]+dj; if(j>=0&&j<L.length){const c=ix.slice();c[i]=j;out.push(c);}});
+  });
+  return out;
+}
+function seeds(st){
+  const lo=VARS.map(()=>0);
+  const out=[lo];
+  for(const pr of Object.values(PRESETS)){
+    out.push(VARS.map(k=>{ let v=k==='cavShare'?pr.cav/Math.max(1,pr.inf):pr[k]; const L=LEVELS[k];
+      if(typeof L[0]==='number'){let bi=0;L.forEach((x,i)=>{if(Math.abs(x-v)<Math.abs(L[bi]-v))bi=i;});return bi;}
+      const i=L.indexOf(v); return i<0?0:i; }));
+  }
+  for(let j=0;j<30;j++)out.push(VARS.map(k=>Math.floor(Math.random()*LEVELS[k].length)));
+  return out;
+}
+function startSearch(reset){
+  const st=site();
+  if(reset){ AN.cache.clear(); AN.frames=[]; setPlaying(false); DS.pool.clear(); DS.expanded.clear(); DS.evals=0; DS.st=st; DS.sig=campaignSig(); DS.queue=[]; seeds(st).forEach(ix=>evalDesign(ix,st)); }
+  DS.budget=DS.evals+(reset?3000:2000);
+  if(!DS.running){DS.running=true; requestAnimationFrame(searchChunk);}
+}
+function searchChunk(){
+  const st=DS.st, t0=performance.now();
+  while(performance.now()-t0<28&&DS.evals<DS.budget){
+    if(!DS.queue.length){
+      // expand a frontier design not yet searched around; otherwise jump with a random two-feature mutation
+      const fr=frontier(DS.metric).filter(e=>!DS.expanded.has(e.key));
+      if(fr.length){ const e=fr[Math.floor(Math.random()*fr.length)]; DS.expanded.add(e.key); DS.queue=neighbours(e.ix); }
+      else { const all=frontier(DS.metric); const e=all[Math.floor(Math.random()*all.length)]; let c=mutate(e.ix); c=mutate(c); DS.queue=[c]; }
+    }
+    evalDesign(DS.queue.pop(),st);
+  }
+  const now=performance.now();
+  if(now-DS.lastDraw>350||DS.evals>=DS.budget){ DS.lastDraw=now; renderDesign(); }
+  if(DS.evals<DS.budget&&!$('#viewDesign').hidden)requestAnimationFrame(searchChunk); else { DS.running=false; renderDesign(); }
+}
+const MLABEL={bill:'Siege bill',days:'Days to take',army:'Besieging army',loss:"Attacker's losses"};
+function mfmt(metric,v){ if(v===Infinity)return 'holds the season'; return metric==='bill'?(v/1e6).toFixed(2)+'M man-days':metric==='days'?Math.round(v)+' days':fmt(v)+' men'; }
+const lv=v=>(v/1e6).toFixed(2)+'M livres';
+function targetValue(fr){
+  const fin=fr.filter(e=>e.m[DS.metric]<Infinity).map(e=>e.m[DS.metric]);
+  if(!fin.length)return {v:Infinity};
+  const lo=Math.max(1e-6,Math.min(...fin)),hi=Math.max(...fin), s=DS.target;
+  if(s>=1000)return {v:fr.some(e=>e.m[DS.metric]===Infinity)?Infinity:hi};
+  return {v:lo*Math.pow(hi/lo,s/1000),lo,hi};
+}
+function describeDesign(d){
+  const a=[`${d.N} bastions`,d.revet==='masonry'?'masonry revetment':'earth rampart',d.ditch==='wet'?'wet ditch':'dry ditch'];
+  if(d.ravelins)a.push('ravelins'); if(d.orillons)a.push('orillons'); if(d.tenailles)a.push('tenailles'); if(d.retrench)a.push('retrenchments');
+  if(d.traverses)a.push('traverses'); if(d.counterguards)a.push('counterguards');
+  if(d.countermines!=='none')a.push(d.countermines==='full'?'full countermines':'countermines under the glacis');
+  if(d.outwork!=='none')a.push(`${d.outwork}s on ${d.owFronts} fronts`);
+  if(d.inund)a.push(`${d.inund} fronts flooded`);
+  a.push(`${fmt(d.inf)} foot`); if(d.cav)a.push(`${fmt(d.cav)} horse`);
+  a.push(`${d.guns} guns`,`${d.powder} t powder`,`${d.food} days' food`);
+  return a;
+}
+function diff(prev,cur){
+  if(!prev)return 'Starting point';
+  const a=prev.d,b=cur.d,out=[];
+  const B=(k,on,off)=>{if(a[k]!==b[k])out.push(b[k]?on:off);};
+  if(a.N!==b.N)out.push(`${a.N}→${b.N} bastions`);
+  if(a.revet!==b.revet)out.push(b.revet==='masonry'?'masonry':'earth rampart');
+  if(a.ditch!==b.ditch)out.push(b.ditch==='wet'?'wet ditch':'dry ditch');
+  B('ravelins','+ ravelins','− ravelins');B('orillons','+ orillons','− orillons');B('tenailles','+ tenailles','− tenailles');
+  B('retrench','+ retrenchments','− retrenchments');B('traverses','+ traverses','− traverses');B('counterguards','+ counterguards','− counterguards');
+  if(a.countermines!==b.countermines)out.push(`countermines: ${b.countermines}`);
+  if(a.outwork!==b.outwork)out.push(b.outwork==='none'?`− ${a.outwork}s`:`+ ${b.outwork}s`);
+  if(a.inund!==b.inund)out.push(`flooded fronts ${a.inund}→${b.inund}`);
+  const num=(k,lab,f=fmt)=>{if(a[k]!==b[k])out.push(`${lab} ${f(a[k])}→${f(b[k])}`);};
+  num('inf','foot');num('cav','horse');num('guns','guns',v=>v);num('powder','powder',v=>v+' t');num('food','food',v=>v+' d');
+  return out.join(', ')||'—';
+}
+function selected(){
+  const fr=frontier(DS.metric); if(!fr.length)return null;
+  if(DS.selKey){const e=DS.pool.get(DS.selKey); if(e&&fr.includes(e))return e;}
+  const t=targetValue(fr).v;
+  return fr.find(e=>e.m[DS.metric]>=t)||fr[fr.length-1];
+}
+function renderDesign(fromAnim){
+  const fr=frontier(DS.metric), sel=selected();
+  const tv=targetValue(fr);
+  $('#d_target_o').textContent=tv.v===Infinity?'hold the season':mfmt(DS.metric,tv.v);
+  $('#d_status').textContent=`${fmt(DS.evals)} fortresses tried; ${fr.length} on the cheapest line.${DS.running?' Searching…':''}`;
+  if(!sel){$('#dverdict').innerHTML='';return;}
+  const b=sel;
+  $('#dverdict').innerHTML=`
+   <div class="fig"><span class="k">Cost to build and hold</span><span class="v">${(b.cost.total/1e6).toFixed(2)}M</span><span class="s">livres over ${DS.st.years} yr</span></div>
+   <div class="fig"><span class="k">${MLABEL[DS.metric]} forced</span><span class="v">${b.holds?'Holds':DS.metric==='bill'?(b.m.bill/1e6).toFixed(2)+'M':DS.metric==='days'?Math.round(b.m.days):fmt(b.m[DS.metric])}</span><span class="s">${b.holds?'cannot be taken this season':DS.metric==='bill'?'attacker man-days':MLABEL[DS.metric].toLowerCase()}</span></div>
+   <div class="fig"><span class="k">Days to take</span><span class="v">${b.holds?'—':Math.round(b.m.days)}</span><span class="s">${b.holds?'':fmt(b.m.army)+' besiegers'}</span></div>
+   <div class="fig"><span class="k">Attacker's plan</span><span class="v" style="font-size:1.05rem;line-height:1.25;font-family:var(--f-body)">${b.plan||'Gives up'}</span></div>`;
+  $('#dsel').innerHTML=`<ul class="feats">${describeDesign(b.d).map(t=>`<li>${t}</li>`).join('')}</ul>
+    <div class="costrow"><span>works ${lv(b.cost.works)}</span><span>garrison ${lv(b.cost.garrison)}</span><span>guns and stores ${lv(b.cost.stores)}</span></div>`;
+  $('#dpath').innerHTML=`<thead><tr><th class="n">Cost</th><th class="n">${MLABEL[DS.metric]}</th><th class="n">Days</th><th>Change from the step before</th></tr></thead><tbody>`+
+    fr.map((e,i)=>`<tr class="${e===sel?'best':''}"><td class="n">${(e.cost.total/1e6).toFixed(2)}M</td><td class="n">${e.holds?'holds':DS.metric==='bill'?(e.m.bill/1e6).toFixed(2)+'M':fmt(e.m[DS.metric])}</td><td class="n">${e.holds?'—':Math.round(e.m.days)}</td><td class="chg">${diff(fr[i-1],e)}</td></tr>`).join('')+'</tbody>';
+  drawFrontier(fr,sel,tv);
+  drawGrid(fr,sel);
+  if(!fromAnim&&!AN.playing)refreshAnim(sel&&sel.key);
+}
+function drawGrid(fr,sel){
+  // thin to steps of at least 4% in the measure, keep the selected one
+  const pts=[]; let last=-1;
+  fr.forEach(e=>{const v=e.m[DS.metric]; if(e===sel||v===Infinity||v>=last*1.04){pts.push(e);last=v;}});
+  const rows=[
+    ['Bastions',e=>(e.d.N-4)/8,e=>e.d.N],
+    ['Masonry revetment',e=>+(e.d.revet==='masonry')],['Wet ditch',e=>+(e.d.ditch==='wet')],
+    ['Ravelins',e=>+e.d.ravelins],['Orillons',e=>+e.d.orillons],['Tenailles',e=>+e.d.tenailles],['Traverses',e=>+e.d.traverses],
+    ['Counterguards',e=>+e.d.counterguards],['Retrenchments',e=>+e.d.retrench],
+    ['Countermines',e=>({none:0,partial:.5,full:1})[e.d.countermines],e=>e.d.countermines],
+    ['Advanced works',e=>({none:0,lunette:.35,hornwork:.7,crownwork:1})[e.d.outwork],e=>e.d.outwork],
+    ['Flooded fronts',e=>e.d.inund/8,e=>e.d.inund],
+    ['Foot',e=>Math.log(e.d.inf/600)/Math.log(50),e=>fmt(e.d.inf)],['Horse',e=>e.d.cav/5000,e=>fmt(e.d.cav)],
+    ['Guns',e=>Math.log(e.d.guns/20)/Math.log(15),e=>e.d.guns],['Powder',e=>Math.log(e.d.powder/20)/Math.log(37.5),e=>e.d.powder+' t'],
+    ['Food',e=>Math.log(e.d.food/30)/Math.log(12.2),e=>e.d.food+' d']
+  ];
+  const lw=120,cw=Math.max(6,Math.min(26,(760-lw)/Math.max(1,pts.length))),rh=17,top=34;
+  const W=lw+cw*pts.length+4,H=top+rows.length*rh+6;
+  let g='';
+  rows.forEach((r,ri)=>{ g+=`<text x="0" y="${top+ri*rh+12}" style="font-family:var(--f-body);font-size:12px;fill:var(--ink)">${r[0]}</text>`;
+    pts.forEach((e,ci)=>{ const v=Math.max(0,Math.min(1,r[1](e)));
+      g+=`<rect x="${lw+ci*cw+1}" y="${top+ri*rh+2}" width="${cw-2}" height="${rh-4}" rx="2" style="fill:var(--accent);opacity:${v<0.01?0.07:(0.18+0.82*v).toFixed(2)}"/>`; }); });
+  pts.forEach((e,ci)=>{ if(ci%Math.ceil(pts.length/8)===0||e===sel)g+=`<text x="${lw+ci*cw+cw/2}" y="14" text-anchor="middle">${(e.cost.total/1e6).toFixed(1)}M</text>`;
+    g+=`<rect class="col" data-k="${e.key}" x="${lw+ci*cw}" y="20" width="${cw}" height="${H-20}" style="fill:transparent;cursor:pointer${e===sel?';stroke:var(--lines);stroke-width:2':''}"/>`; });
+  g+=`<text x="${lw}" y="28" style="font-size:10px">cost →</text>`;
+  $('#dgrid').innerHTML=`<div class="scroll"><svg viewBox="0 0 ${W} ${H}" style="min-width:${Math.min(W,560)}px;max-width:${W}px" role="img" aria-label="Features of the cheapest fortress at each step of rising expense">${g}</svg></div>`;
+  const tip=$('#dtip');
+  $('#dgrid').querySelectorAll('.col').forEach(c=>{ const e=DS.pool.get(c.dataset.k);
+    c.addEventListener('mouseenter',()=>{tip.hidden=false;tip.innerHTML=`<b>${(e.cost.total/1e6).toFixed(2)}M livres</b> → ${mfmt(DS.metric,e.m[DS.metric])}<br>${describeDesign(e.d).join(', ')}`;});
+    c.addEventListener('mousemove',ev=>{tip.style.left=Math.min(innerWidth-300,ev.clientX+14)+'px';tip.style.top=(ev.clientY+14)+'px';});
+    c.addEventListener('mouseleave',()=>{tip.hidden=true;});
+    c.addEventListener('click',()=>{DS.selKey=e.key;renderDesign();}); });
+}
+function drawFrontier(fr,sel,tv){
+  const box=$('#dchart'), W=760,H=380,ml=64,mr=16,mt=26,mb=44;
+  const all=[...DS.pool.values()];
+  const fin=all.filter(e=>e.m[DS.metric]<Infinity);
+  if(!fin.length){box.innerHTML='';return;}
+  const xs=all.map(e=>e.cost.total), ys=fin.map(e=>e.m[DS.metric]);
+  const x0=Math.min(...xs)*0.9,x1=Math.max(...xs)*1.1,y0=Math.max(1e-6,Math.min(...ys))*0.9,y1=Math.max(...ys)*1.1;
+  const X=v=>ml+(Math.log(v/x0)/Math.log(x1/x0))*(W-ml-mr);
+  const holdY=mt-12, Y=v=>v===Infinity?holdY:mt+(1-Math.log(v/y0)/Math.log(y1/y0))*(H-mt-mb);
+  const ticks=(a,b)=>{const out=[];const e0=Math.floor(Math.log10(a)),e1=Math.ceil(Math.log10(b));for(let e=e0;e<=e1;e++)for(const m of [1,2,5]){const v=m*10**e;if(v>=a&&v<=b)out.push(v);}return out;};
+  const yF=v=>DS.metric==='bill'?(v/1e6)+'M':v>=1000?(v/1000)+'k':v;
+  let g='';
+  ticks(x0,x1).forEach(v=>{g+=`<line class="ax" x1="${X(v)}" x2="${X(v)}" y1="${mt}" y2="${H-mb}" stroke-opacity=".5"/><text x="${X(v)}" y="${H-mb+16}" text-anchor="middle">${v/1e6}M</text>`;});
+  ticks(y0,y1).forEach(v=>{g+=`<line class="ax" x1="${ml}" x2="${W-mr}" y1="${Y(v)}" y2="${Y(v)}" stroke-opacity=".5"/><text x="${ml-6}" y="${Y(v)+4}" text-anchor="end">${yF(v)}</text>`;});
+  const hasHold=all.some(e=>e.holds);
+  if(hasHold)g+=`<rect class="hold" x="${ml}" y="${holdY-8}" width="${W-ml-mr}" height="16" opacity=".6"/><text x="${W-mr-4}" y="${holdY+4}" text-anchor="end">holds the season</text>`;
+  g+=`<text x="${ml+(W-ml-mr)/2}" y="${H-6}" text-anchor="middle">Cost to build and hold, livres (log scale)</text>`;
+  g+=`<text x="14" y="${mt+(H-mt-mb)/2}" text-anchor="middle" transform="rotate(-90 14 ${mt+(H-mt-mb)/2})">${MLABEL[DS.metric]} (log scale)</text>`;
+  g+=all.map(e=>`<circle class="dot" cx="${X(e.cost.total).toFixed(1)}" cy="${Y(e.m[DS.metric]).toFixed(1)}" r="2.2"/>`).join('');
+  if(tv.v<Infinity)g+=`<line class="tg" x1="${ml}" x2="${W-mr}" y1="${Y(tv.v)}" y2="${Y(tv.v)}"/>`;
+  let d=''; fr.forEach((e,i)=>{const x=X(e.cost.total),y=Y(e.m[DS.metric]); d+=i?` H${x} V${y}`:`M${x} ${y}`;});
+  g+=`<path class="fr" d="${d} H${W-mr}"/>`;
+  g+=fr.map(e=>`<circle class="fp${e===sel?' sel':''}" data-k="${e.key}" cx="${X(e.cost.total)}" cy="${Y(e.m[DS.metric])}" r="${e===sel?7:5}" tabindex="0"/>`).join('');
+  box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Cheapest fortress cost against expense forced on the attacker">${g}</svg>`;
+  const tip=$('#dtip');
+  box.querySelectorAll('.fp').forEach(c=>{
+    const e=DS.pool.get(c.dataset.k);
+    c.addEventListener('mouseenter',ev=>{tip.hidden=false;tip.innerHTML=`<b>${(e.cost.total/1e6).toFixed(2)}M livres</b> → ${mfmt(DS.metric,e.m[DS.metric])}<br>${describeDesign(e.d).slice(0,6).join(', ')}…`;});
+    c.addEventListener('mousemove',ev=>{tip.style.left=Math.min(innerWidth-300,ev.clientX+14)+'px';tip.style.top=(ev.clientY+14)+'px';});
+    c.addEventListener('mouseleave',()=>{tip.hidden=true;});
+    const pick=()=>{DS.selKey=e.key;renderDesign();};
+    c.addEventListener('click',pick); c.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();pick();}});
+  });
+}
+/* ---- animation along the expansion path ---- */
+const AN={frames:[],i:0,playing:false,timer:null,cache:new Map(),fade:null};
+function pathFrames(){
+  const fr=frontier(DS.metric), out=[]; let last=-1;
+  fr.forEach(e=>{const v=e.m[DS.metric]; if(v===Infinity||v>=last*1.04){out.push(e);last=v;}});
+  return out;
+}
+function frameR(e){ let r=AN.cache.get(e.key); if(!r){r=optimise(e.p);AN.cache.set(e.key,r);} return r; }
+function refreshAnim(keepKey){
+  const cur=AN.frames[AN.i];
+  AN.frames=pathFrames();
+  const sl=$('#d_frame'); sl.max=Math.max(0,AN.frames.length-1);
+  let i=-1; const want=keepKey||(cur&&cur.key);
+  if(want)i=AN.frames.findIndex(e=>e.key===want);
+  if(i<0){ const sel=selected(); i=sel?AN.frames.findIndex(e=>e.key===sel.key):0; }
+  AN.i=Math.max(0,Math.min(AN.frames.length-1,i<0?0:i)); sl.value=AN.i;
+  // one scale for the whole path: fit the largest fortress plus room for the first parallel
+  AN.extent=Math.max(...AN.frames.map(e=>frameR(e).G.Rout))+700;
+  showFrame(false);
+}
+function showFrame(animate){
+  const e=AN.frames[AN.i]; if(!e)return;
+  const box=$('#dmapbox'), cv=$('#dmap'), W=box.clientWidth, H=box.clientHeight;
+  const r=frameR(e);
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(animate&&!reduce&&cv.width){
+    // cross-fade: snapshot the old frame, draw the new one, fade the snapshot out
+    const old=document.createElement('canvas'); old.width=cv.width; old.height=cv.height; old.getContext('2d').drawImage(cv,0,0);
+    drawOn(cv,W,H,e.p,r,'fort',{extent:AN.extent});
+    const fresh=document.createElement('canvas'); fresh.width=cv.width; fresh.height=cv.height; fresh.getContext('2d').drawImage(cv,0,0);
+    const ctx=cv.getContext('2d'), t0=performance.now(), dur=380;
+    cancelAnimationFrame(AN.fade);
+    const step=now=>{ const a=Math.min(1,(now-t0)/dur); ctx.setTransform(1,0,0,1,0,0); ctx.globalAlpha=1; ctx.drawImage(fresh,0,0); ctx.globalAlpha=1-a; ctx.drawImage(old,0,0); ctx.globalAlpha=1; if(a<1)AN.fade=requestAnimationFrame(step); };
+    AN.fade=requestAnimationFrame(step);
+  } else drawOn(cv,W,H,e.p,r,'fort',{extent:AN.extent});
+  $('#dcap').innerHTML=`<span class="big">${(e.cost.total/1e6).toFixed(2)}M livres</span><span class="sm">forces ${mfmt(DS.metric,e.m[DS.metric])}${e.holds?'':` · falls day ${Math.round(e.m.days)}`}</span>`;
+  $('#d_frame_o').textContent=`${AN.i+1} / ${AN.frames.length}`;
+  const prev=AN.frames[AN.i-1];
+  $('#dchg').innerHTML=prev?`<b>Added or changed:</b> ${diff(prev,e)}.<br><span style="color:var(--muted)">Attacker: ${e.plan||'cannot take it this season'}.</span>`
+    :`<b>Cheapest place on this site:</b> ${describeDesign(e.d).join(', ')}.`;
+}
+function goFrame(i,fromPlay){
+  AN.i=Math.max(0,Math.min(AN.frames.length-1,i)); $('#d_frame').value=AN.i;
+  showFrame(true);
+  const e=AN.frames[AN.i]; DS.selKey=e.key; renderDesign(true);
+}
+function setPlaying(on){
+  AN.playing=on; $('#d_play').textContent=on?'Pause':'Play'; $('#d_play').setAttribute('aria-pressed',on);
+  clearInterval(AN.timer);
+  if(on){ if(AN.i>=AN.frames.length-1)goFrame(0,true);
+    AN.timer=setInterval(()=>{ if(AN.i>=AN.frames.length-1){setPlaying(false);return;} goFrame(AN.i+1,true); },1100); }
+}
+$('#d_play').addEventListener('click',()=>setPlaying(!AN.playing));
+$('#d_frame').addEventListener('input',()=>{setPlaying(false);goFrame(+$('#d_frame').value);});
+new ResizeObserver(()=>{ if(!$('#viewDesign').hidden&&AN.frames.length)showFrame(false); }).observe($('#dmapbox'));
+function campaignSig(){return ['relief','reliefSize','season','trainKm','water','lambda','reach'].map(k=>P[k]).join('|');}
+function setTab(t){
+  $('#viewAttack').hidden=t!=='attack'; $('#viewDesign').hidden=t!=='design';
+  $('#tabAttack').setAttribute('aria-pressed',t==='attack'); $('#tabDesign').setAttribute('aria-pressed',t==='design');
+  if(t==='design'){ if(!DS.pool.size||DS.sig!==campaignSig())startSearch(true); else if(DS.evals<DS.budget&&!DS.running){DS.running=true;requestAnimationFrame(searchChunk);} else renderDesign(); }
+  else draw();
+}
+$('#tabAttack').addEventListener('click',()=>setTab('attack'));
+$('#tabDesign').addEventListener('click',()=>setTab('design'));
+const syncD=()=>{$('#d_side_o').textContent=`${$('#d_side').value} m`;$('#d_flood_o').textContent=$('#d_flood').value;$('#d_years_o').textContent=$('#d_years').value;};
+['#d_side','#d_soil','#d_water','#d_flood','#d_years'].forEach(id=>$(id).addEventListener('change',()=>{syncD();DS.selKey=null;startSearch(true);}));
+['#d_side','#d_flood','#d_years'].forEach(id=>$(id).addEventListener('input',syncD));
+$('#d_metric').addEventListener('change',()=>{DS.metric=$('#d_metric').value;DS.selKey=null;renderDesign();});
+$('#d_target').addEventListener('input',()=>{DS.target=+$('#d_target').value;DS.selKey=null;renderDesign();});
+$('#d_more').addEventListener('click',()=>startSearch(false));
+$('#d_open').addEventListener('click',()=>{const e=selected(); if(!e)return; P={...e.p}; syncControls(); recompute(); setTab('attack'); window.scrollTo(0,0);});
+syncD();
+window.__design={DS,startSearch,frontier,evalDesign,site};
+
+buildControls(); syncControls(); recompute();
+window.__siege={optimise,PRESETS};
+})();
+</script>
+
+</body></html>

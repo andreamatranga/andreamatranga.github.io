@@ -1,0 +1,820 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>The Painter's Gamut</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a darkened viewing room. Cube on the left, easel on the right, the timeline runs along the bottom like a museum rail. Single dark theme on purpose: colours are judged against a neutral grey. */
+:root {
+  --bg: #18181b; --panel: #202024; --raise: #2a2a30; --ink: #ece9e2; --muted: #a29e96; --line: #36363d;
+  --accent: #e3b23c; --accent-ink: #1b1608;
+  --stage: #808080; --stage-ink: #141414; --stage-muted: #2c2c2c;
+  --f-display: "Young Serif", Georgia, "Times New Roman", serif;
+  --f-body: "Figtree", "Helvetica Neue", Arial, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box }
+html, body { height: 100% }
+body { background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 14px; line-height: 1.45; }
+.app { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100%; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; padding-block: 12px 10px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); border-bottom: 1px solid var(--line); }
+h1 { font-family: var(--f-display); font-weight: 400; font-size: 22px; margin: 0; letter-spacing: .005em; }
+header p { margin: 0; color: var(--muted); font-size: 13px; max-width: 70ch; }
+main { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); min-height: 0; }
+.stage { position: relative; min-height: 0; border-right: 1px solid var(--line); overflow: hidden; background: var(--stage); color: var(--stage-ink); }
+#gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+.corner { position: absolute; font: 500 11px var(--f-mono); color: var(--stage-ink); pointer-events: none; transform: translate(-50%, -50%); white-space: nowrap; text-shadow: 0 0 4px var(--stage), 0 0 2px var(--stage); }
+.tip { position: absolute; pointer-events: none; color: var(--ink); background: var(--raise); border: 1px solid var(--line); border-radius: 6px; padding: 6px 9px; font-size: 12.5px; white-space: nowrap; transform: translate(12px, -50%); }
+.tip b { font-weight: 600; }
+.tip span { color: var(--muted); font-family: var(--f-mono); font-size: 11.5px; margin-left: 6px; }
+.stage-tools { position: absolute; left: 14px; top: 12px; display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; color: var(--stage-ink); }
+.stage-tools label { display: flex; gap: 7px; align-items: center; cursor: pointer; }
+.stage-tools input { accent-color: #3a3a3a; }
+.readout { position: absolute; right: 14px; top: 12px; text-align: right; font-family: var(--f-mono); font-size: 12px; color: var(--stage-muted); display: grid; gap: 2px; font-variant-numeric: tabular-nums; }
+.readout b { color: var(--stage-ink); font-weight: 500; font-size: 18px; }
+.studio { display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 12px; padding-block: 14px; padding-left: 16px; padding-right: max(16px, env(safe-area-inset-right, 0px)); min-height: 0; overflow-y: auto; }
+.easel { background: #0f0f11; border-radius: 4px; line-height: 0; box-shadow: 0 2px 12px rgba(0,0,0,.4); }
+#paint { width: 100%; height: auto; aspect-ratio: 3 / 2; display: block; touch-action: none; cursor: crosshair; border-radius: 3px; }
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.tools label { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); }
+.tools input[type=range] { accent-color: var(--accent); width: 96px; }
+select { font: 13px var(--f-body); color: var(--ink); background: var(--raise); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
+button { font: 600 13px/1 var(--f-body); color: var(--ink); background: var(--raise); border: 1px solid var(--line); border-radius: 6px; padding: 8px 11px; cursor: pointer; }
+button:hover { border-color: var(--accent); }
+button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.brushline { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 13px; min-height: 30px; flex-basis: 100%; }
+.brushchip { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--ink); flex: none; }
+.brushline .nm { font-weight: 600; }
+.brushline .dt { color: var(--muted); font-family: var(--f-mono); font-size: 12px; }
+.exthumb { float: left; margin: 2px 12px 4px 0; max-width: 132px; }
+.exthumb img { display: block; max-height: 96px; max-width: 132px; border-radius: 3px; }
+.exthumb figcaption { font-size: 10px; line-height: 1.25; color: var(--muted); margin-top: 3px; overflow-wrap: anywhere; }
+.addimg { display: inline-block; margin-left: 6px; font-size: 11.5px; color: var(--accent); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.addimg input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.example::after { content: ""; display: block; clear: both; }
+.example { flex-basis: 100%; font-size: 12.5px; color: var(--muted); line-height: 1.4; padding-left: 40px; margin-top: -4px; }
+.example a { color: var(--ink); text-decoration-color: var(--accent); text-underline-offset: 2px; }
+.example a.src { color: var(--muted); font-size: 11.5px; margin-left: 6px; }
+.tip i { display: block; color: var(--muted); font-size: 11.5px; margin-top: 2px; font-style: italic; }
+.palette { display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 6px; align-content: start; }
+.sw { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 2px 8px; align-items: center; text-align: left; padding: 5px 8px 5px 5px; font-weight: 500; font-size: 12px; line-height: 1.2; border-radius: 6px; }
+.sw i { grid-row: span 2; width: 22px; height: 22px; border-radius: 4px; border: 1px solid rgba(255,255,255,.18); }
+.sw span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sw small { color: var(--muted); font-family: var(--f-mono); font-size: 10.5px; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sw.new small { color: var(--accent); }
+.sw[aria-pressed="true"] { background: var(--raise); border-color: var(--accent); color: var(--ink); }
+.sw[aria-pressed="true"] small { color: var(--muted); }
+
+.rail { border-top: 1px solid var(--line); background: var(--panel); padding-block: 10px calc(12px + env(safe-area-inset-bottom, 0px)); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 22px; align-items: center; }
+.yearbox { display: grid; gap: 4px; width: 250px; }
+.year { font-family: var(--f-display); font-size: 34px; line-height: 1; font-variant-numeric: lining-nums tabular-nums; }
+.newest { font-size: 12.5px; line-height: 1.35; color: var(--muted); height: 2.7em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.year { white-space: nowrap; }
+.newest b { color: var(--accent); font-weight: 600; }
+.track { position: relative; display: grid; gap: 2px; }
+#spark { width: 100%; height: 42px; display: block; }
+#yr { width: 100%; accent-color: var(--accent); margin: 0; }
+.ticks { position: relative; height: 16px; font: 10.5px var(--f-mono); color: var(--muted); }
+.ticks span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.ticks span:first-child { transform: none; }
+.ticks span:last-child { transform: translateX(-100%); }
+.railbtns { display: flex; gap: 8px; align-items: center; }
+dialog { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 20px 22px; width: min(520px, calc(100vw - 32px)); box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+dialog::backdrop { background: rgba(0,0,0,.45); }
+dialog h2 { font-family: var(--f-display); font-weight: 400; font-size: 22px; margin: 0 0 6px; }
+dialog p { margin: 0 0 14px; color: var(--muted); }
+.vrow { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-bottom: 14px; }
+.vrow label { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); }
+.vrow.end { justify-content: flex-end; margin: 0; }
+progress { width: 100%; height: 8px; accent-color: var(--accent); margin-bottom: 8px; }
+.vstatus { min-height: 1.4em; font-family: var(--f-mono); font-size: 12px; }
+button.go { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+@media (max-width: 860px) {
+  .app { height: auto; }
+  main { grid-template-columns: 1fr; }
+  .stage { height: 62vh; border-right: 0; border-bottom: 1px solid var(--line); }
+  .stage-tools { top: auto; bottom: 12px; }
+  .ticks .minor { display: none; }
+  .railbtns { justify-content: flex-start; }
+  .studio { overflow: visible; padding-left: max(16px, env(safe-area-inset-left, 0px)); }
+  .rail { position: sticky; bottom: 0; grid-template-columns: 1fr; z-index: 5; }
+  .yearbox { width: auto; grid-template-columns: 150px minmax(0, 1fr); align-items: center; gap: 4px 12px; }
+  .year { font-size: 26px; }
+  .readout b { font-size: 15px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="app">
+  <header>
+    <h1>The Painter's Gamut</h1>
+    <p>The wireframe is every colour a screen can show. The solid inside is what a painter could mix from the pigments and dyes known in the chosen year. An ideal paint could reach the whole cube; real ones fall short, and only fluorescents reach the bright corners.</p>
+  </header>
+  <main>
+    <section class="stage" id="stage" aria-label="RGB cube with the mixable colours inside">
+      <canvas id="gl"></canvas>
+      <div id="corners"></div>
+      <div class="tip" id="tip" hidden></div>
+      <div class="stage-tools">
+        <label><input type="checkbox" id="ghost"> See through the solid</label>
+        <label><input type="checkbox" id="future"> Show pigments still to come</label>
+        <label><input type="checkbox" id="spin" checked> Turn slowly</label>
+      </div>
+      <div class="readout" id="readout"></div>
+    </section>
+    <section class="studio" aria-label="Painting canvas">
+      <div class="easel"><canvas id="paint" width="960" height="640" aria-label="Canvas: paint by dragging"></canvas></div>
+      <div class="tools">
+        <div class="brushline" id="brushline"></div>
+        <label>Size <input type="range" id="size" min="3" max="90" value="22"></label>
+        <label>Load <input type="range" id="load" min="5" max="100" value="55"></label>
+        <button type="button" id="pick" aria-pressed="false" title="Take a mixed colour from the canvas (or hold Alt)">Pick from canvas</button>
+        <button type="button" id="undo">Undo</button>
+        <label>Ground <select id="ground"><option value="gesso">Gesso</option><option value="lime">Limestone wall</option><option value="ochre">Ochre imprimatura</option><option value="black">Black slate</option></select></label>
+        <button type="button" id="clear">Clear</button>
+        <button type="button" id="save">Save PNG</button>
+      </div>
+      <div class="palette" id="palette" role="group" aria-label="Pigments available"></div>
+    </section>
+  </main>
+  <footer class="rail">
+    <div class="yearbox"><div class="year" id="year">50,000 BC</div><div class="newest" id="newest"></div></div>
+    <div class="track">
+      <svg id="spark" viewBox="0 0 1000 42" preserveAspectRatio="none" aria-hidden="true"></svg>
+      <input type="range" id="yr" min="0" max="1000" step="1" value="0" aria-label="Year">
+      <div class="ticks" id="ticks"></div>
+    </div>
+    <div class="railbtns"><button type="button" id="play" aria-pressed="false">Play through history</button><button type="button" id="mkvideo">Make a video</button></div>
+  </footer>
+</div>
+
+<dialog id="vdlg" aria-labelledby="vtitle">
+  <h2 id="vtitle">Make a video</h2>
+  <p>A film of the whole history: the cube turns to face each pigment as it arrives, the solid grows to take it in, and its name appears beside it.</p>
+  <div class="vrow"><label>Pace <select id="vpace"><option value="1">Brisk, about 1½ minutes</option><option value="1.6">Leisurely, about 2½ minutes</option><option value="full">Full, 5 minutes, with example paintings</option></select></label>
+  <label>Size <select id="vsize"><option value="1080">1080p</option><option value="720">720p</option></select></label></div>
+  <progress id="vbar" max="1" value="0"></progress>
+  <p class="vstatus" id="vstatus" aria-live="polite"></p>
+  <div class="vrow end"><button type="button" id="vclose">Close</button><button type="button" id="vsave" hidden>Save video</button><button type="button" id="vgo" class="go">Render</button></div>
+</dialog>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.js"></script>
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+// ---------- pigments: [name, swatch, year (negative = BC), date label] ----------
+// Swatches are representative masstones; dates are approximate first known use as a painting pigment.
+const PIG = [
+  ['Carbon black', '#1c1b1a', -50000, 'Palaeolithic'], ['Chalk white', '#ece7da', -45000, 'Palaeolithic'], ['Red ochre', '#a2412b', -40000, 'c. 40,000 BC'],
+  ['Yellow ochre', '#c99a3b', -40000, 'c. 40,000 BC'], ['Raw umber', '#6f4e2c', -40000, 'c. 40,000 BC'],
+  ['Cinnabar', '#d8432f', -7000, 'c. 7000 BC'], ['Indigo', '#2e3a6b', -4000, 'c. 4000 BC', 1], ['Orpiment', '#efc11b', -3100, 'c. 3100 BC'],
+  ['Egyptian blue', '#2a5ca8', -2600, 'c. 2600 BC'], ['Egyptian green', '#4f8a6b', -2500, 'c. 2500 BC'], ['Azurite', '#315ba1', -2500, 'c. 2500 BC'],
+  ['Malachite', '#3d9b6d', -2000, 'c. 2000 BC'], ['Saffron', '#f4c430', -1600, 'c. 1600 BC', 1], ['Tyrian purple', '#66023c', -1500, 'c. 1500 BC', 1],
+  ['Madder lake', '#a51e36', -1500, 'c. 1500 BC', 1], ['Naples yellow', '#f4d35e', -1500, 'c. 1500 BC'], ['Realgar', '#d5512f', -1500, 'c. 1500 BC'],
+  ['Kermes', '#b5243a', -1000, 'c. 1000 BC', 1], ['Han purple', '#4c3a8b', -800, 'c. 800 BC'], ['Han blue', '#3a64b0', -800, 'c. 800 BC'],
+  ['Lead white', '#f2efe6', -400, 'c. 400 BC'], ['Red lead', '#e2492c', -400, 'c. 400 BC'], ['Verdigris', '#43b3ae', -300, 'c. 300 BC'],
+  ['Green earth', '#8a9a5b', -100, 'c. 100 BC'], ['Weld', '#d8c24a', -100, 'c. 100 BC', 1], ['Ultramarine', '#2340a0', 600, 'c. 600 AD'],
+  ['Maya blue', '#73c2fb', 800, 'c. 800 AD'], ['Lac', '#a8243f', 800, 'c. 800 AD', 1], ['Brazilwood', '#b03a48', 1100, 'c. 1100', 1],
+  ['Lead-tin yellow', '#e6cc5a', 1300, 'c. 1300'], ['Sap green', '#507d2a', 1300, 'c. 1300', 1], ['Vivianite', '#5d7084', 1300, 'c. 1300'],
+  ['Smalt', '#3b56a6', 1500, 'c. 1500'], ['Burnt sienna', '#8a3c1c', 1500, 'c. 1500'], ['Carmine', '#960018', 1550, 'c. 1550', 1],
+  ['Logwood', '#4b2c5e', 1570, 'c. 1570', 1], ['Indian yellow', '#e3a857', 1600, 'c. 1600'], ['Gamboge', '#e49b0f', 1600, 'c. 1600'],
+  ['Vandyke brown', '#4a3420', 1600, 'c. 1600'], ['Caput mortuum', '#592720', 1600, 'c. 1600'], ['Prussian blue', '#003153', 1706, '1706'],
+  ['Scheele\u2019s green', '#5f9e37', 1775, '1775'], ['Cobalt green', '#3fa66b', 1780, '1780'], ['Cobalt blue', '#0047ab', 1802, '1802'],
+  ['Chrome yellow', '#f7c51c', 1809, '1809'], ['Chrome orange', '#f07b1d', 1809, '1809'], ['Emerald green', '#50c878', 1814, '1814'],
+  ['Synthetic ultramarine', '#2134a8', 1826, '1826'], ['Zinc white', '#f6f7f2', 1834, '1834'], ['Viridian', '#40826d', 1838, '1838'],
+  ['Cadmium yellow', '#fcd116', 1840, '1840'], ['Aureolin', '#f2d43a', 1848, '1848'], ['Zinc yellow', '#f3e264', 1850, '1850'],
+  ['Mauveine', '#7f3f98', 1856, '1856', 1], ['Fuchsine', '#c5167e', 1858, '1858', 1], ['Cobalt violet', '#9b5bb0', 1859, '1859'],
+  ['Cerulean blue', '#007ba7', 1860, '1860'], ['Methyl violet', '#6b2fa3', 1861, '1861', 1], ['Chromium oxide green', '#627d43', 1862, '1862'],
+  ['Manganese violet', '#7a3e8f', 1868, '1868'], ['Alizarin crimson', '#b0172f', 1868, '1868'], ['Ultramarine violet', '#5a4ba0', 1870, 'c. 1870'],
+  ['Eosin', '#ef4e6e', 1874, '1874', 1], ['Methylene blue', '#1f62b3', 1876, '1876', 1], ['Malachite green', '#0c9c76', 1877, '1877', 1],
+  ['Rhodamine', '#e8248a', 1887, '1887', 1], ['Cadmium orange', '#f28a1b', 1890, 'c. 1890'], ['Indanthrone blue', '#2a2f7a', 1901, '1901'],
+  ['Hansa yellow', '#f6e04b', 1909, '1909'], ['Cadmium red', '#e30022', 1910, '1910'], ['Titanium white', '#fbfbf6', 1921, '1921'],
+  ['Dioxazine violet', '#3e1a6e', 1928, '1928'], ['Phthalo blue', '#000f89', 1935, '1935'], ['Manganese blue', '#2a9fd6', 1935, '1935'],
+  ['Phthalo green', '#0f6b4f', 1938, '1938'], ['Fluorescent green', '#39ff14', 1946, '1946'], ['Fluorescent yellow', '#eaff2b', 1946, '1946'],
+  ['Fluorescent orange', '#ff6a1a', 1946, '1946'], ['Fluorescent pink', '#ff3ea5', 1946, '1946'], ['Perylene red', '#b0242b', 1950, 'c. 1950'],
+  ['Quinacridone magenta', '#8e3a59', 1958, '1958'], ['Quinacridone rose', '#e0396d', 1958, '1958'], ['Benzimidazolone orange', '#f3741d', 1960, 'c. 1960'],
+  ['Isoindolinone yellow', '#f5b80f', 1964, 'c. 1964'], ['Bismuth vanadate', '#f1e22a', 1985, '1985'], ['Pyrrole red', '#e3242b', 1986, '1986'],
+  ['Pyrrole orange', '#ff5a1f', 1990, 'c. 1990'], ['YInMn blue', '#2e5090', 2009, '2009'], ['Vantablack', '#010101', 2014, '2014']];
+const EX = /*EXAMPLES*/{"Carbon black": {"title": "Panel of the Horses (charcoal drawings), Chauvet Cave", "artist": null, "date": "c. 36,000 years ago", "where": "Chauvet-Pont-d'Arc Cave, Ardèche, France", "url": "https://en.wikipedia.org/wiki/Chauvet_Cave", "license": "unknown", "source": "https://archeologie.culture.gouv.fr/chauvet/en/node/5497", "note": "charcoal drawings, radiocarbon-dated from the pigment itself"}, "Red ochre": {"title": "Polychrome bison ceiling, Cave of Altamira", "artist": null, "date": "c. 16,500–15,000 BC", "where": "Cave of Altamira, Cantabria, Spain", "url": "https://en.wikipedia.org/wiki/Cave_of_Altamira", "license": "unknown", "source": "https://link.springer.com/article/10.1007/s00339-024-07950-5", "note": "hematite-based reds of the bison and claviform signs"}, "Chalk white": {"title": "Quinkan rock art, Laura district", "artist": null, "date": "undated (Aboriginal rock art)", "where": "Laura, Cape York Peninsula, Queensland, Australia", "url": "https://link.springer.com/article/10.1186/s40494-017-0123-8", "license": "unknown", "source": "https://link.springer.com/article/10.1186/s40494-017-0123-8", "note": "white made from kaolinite clay"}, "Yellow ochre": {"title": "Yellow horse, Lascaux Cave", "artist": null, "date": "c. 17,300 years ago", "where": "Lascaux, Dordogne, France", "url": "https://en.wikipedia.org/wiki/Lascaux", "license": "unknown", "source": "https://en.wikipedia.org/wiki/Ochre", "note": "horse coloured with yellow ochre (goethite)"}, "Raw umber": {"title": "Lascaux cave paintings", "artist": null, "date": "c. 17,000 years ago", "where": "Lascaux, Dordogne, France", "url": "https://en.wikipedia.org/wiki/Lascaux", "license": "unknown", "source": "https://archeologie.culture.gouv.fr/lascaux/en/raw-materials", "note": "blacks and dark browns from manganese oxides"}, "Cinnabar": {"title": "Frescoes of the Villa of the Mysteries", "artist": null, "date": "1st century BC", "where": "Villa of the Mysteries, Pompeii, Italy", "url": "https://en.wikipedia.org/wiki/Villa_of_the_Mysteries", "license": "public domain", "source": "https://en.wikipedia.org/wiki/Vermilion", "note": "the famous red walls"}, "Indigo": {"title": "Girl with a Pearl Earring", "artist": "Johannes Vermeer", "date": "c. 1665", "where": "Mauritshuis, The Hague", "url": "https://en.wikipedia.org/wiki/Girl_with_a_Pearl_Earring", "license": "public domain", "source": "https://essentialvermeer.com/palette/palette_weld.html", "note": "indigo glaze, with weld, over the dark background"}, "Orpiment": {"title": "Book of Kells", "artist": null, "date": "c. 800 AD", "where": "Trinity College Library, Dublin", "url": "https://en.wikipedia.org/wiki/Book_of_Kells", "license": "public domain", "source": "https://www.tcd.ie/library/exhibitions/preservation-conservation/whatcolouristhat.php", "note": "the yellow of the illuminations"}, "Egyptian blue": {"title": "Pool in a Garden, tomb-chapel of Nebamun", "artist": null, "date": "c. 1350 BC", "where": "British Museum, London (EA 37983)", "url": "https://en.wikipedia.org/wiki/Tomb_of_Nebamun", "license": "public domain", "source": "https://pure.courtauld.ac.uk/en/publications/the-use-and-distribution-of-egyptian-blue-a-study-by-visible-indu/", "note": "blue mapped by visible-induced luminescence imaging"}, "Egyptian green": {"title": "Wall paintings of the tomb of Thutmose III (KV34)", "artist": null, "date": "c. 1425 BC", "where": "Valley of the Kings, Luxor, Egypt", "url": "https://en.wikipedia.org/wiki/KV34", "license": "unknown", "source": "https://www.hzdr.de/db/Cms?pOid=73734", "note": "green paint is green frit (wollastonite type)"}, "Azurite": {"title": "Christ Taking Leave of His Mother", "artist": "Albrecht Altdorfer", "date": "c. 1520", "where": "National Gallery, London", "url": "https://en.wikipedia.org/wiki/Azurite_(pigment)", "license": "public domain", "source": "https://en.wikipedia.org/wiki/Azurite_(pigment)", "note": "blues of the clothing and sky, azurite only"}, "Malachite": {"title": "Vienna Genesis", "artist": null, "date": "6th century AD", "where": "Austrian National Library, Vienna", "url": "https://en.wikipedia.org/wiki/Vienna_Genesis", "license": "public domain", "source": "https://austria-forum.org/web-books/en/viennagenesis00en2020isds/000213", "note": "green coat of a court official and city towers (fols. 6–8)"}, "Tyrian purple": {"title": "Painted burial kline, Koru tumulus", "artist": null, "date": "5th century BC", "where": "Daskyleion, Turkey", "url": "https://link.springer.com/article/10.1007/s12520-015-0270-3", "license": "unknown", "source": "https://re.public.polimi.it/handle/11311/1115181", "note": "painted decoration with molluscan purple on kaolinite"}, "Madder lake": {"title": "Fayum mummy portrait of a woman", "artist": null, "date": "2nd century AD", "where": "National Gallery of Art, Washington (1956.12.1)", "url": "https://colourlex.com/project/fayum-mummy-portrait-of-a-woman/", "license": "public domain", "source": "https://colourlex.com/project/fayum-mummy-portrait-of-a-woman/", "note": "the red tunic"}, "Naples yellow": {"title": "Music in the Tuileries", "artist": "Édouard Manet", "date": "1862", "where": "National Gallery, London / Hugh Lane Gallery, Dublin (shared)", "url": "https://en.wikipedia.org/wiki/Music_in_the_Tuileries", "license": "public domain", "source": "https://colourlex.com/project/naples-yellow/", "note": "the mustard-yellow chairs in the foreground"}, "Realgar": {"title": "Bacchus and Ariadne", "artist": "Titian", "date": "1520–1523", "where": "National Gallery, London", "url": "https://en.wikipedia.org/wiki/Bacchus_and_Ariadne", "license": "public domain", "source": "https://colourlex.com/bacchus-ariadne-story/", "note": "orange drapery of the cymbal-playing Bacchante"}, "Kermes": {"title": "Portrait of Margaret, the Artist's Wife", "artist": "Jan van Eyck", "date": "1439", "where": "Groeningemuseum, Bruges", "url": "https://en.wikipedia.org/wiki/Portrait_of_Margaret_van_Eyck", "license": "public domain", "source": "https://www.nationalgallery.org.uk/research/research-papers/the-restoration-of-margaret-the-artists-wife/margarets-red-dress", "note": "red lake glazes of her dress"}, "Han purple": {"title": "Terracotta Army", "artist": null, "date": "late 3rd century BC", "where": "Mausoleum of Qin Shi Huang, Xi'an, China", "url": "https://en.wikipedia.org/wiki/Terracotta_Army", "license": "unknown", "source": "https://www.arc.ed.tum.de/en/rkk/archive-emmerling/china-project-bmbf/subprojects-1990-2006/toom-of-the-first-emperor/painting-techniques/", "note": "traces of the original paint on the figures"}, "Han blue": {"title": "Eastern Han tomb mural with Liubo players", "artist": null, "date": "25–220 AD", "where": "Eastern Han tomb near Luoyang, Henan, China", "url": "https://colourlex.com/project/han-blue", "license": "unknown", "source": "https://colourlex.com/project/han-blue", "note": "blue of the tomb mural"}, "Lead white": {"title": "Symphony in White, No. 1: The White Girl", "artist": "James McNeill Whistler", "date": "1862", "where": "National Gallery of Art, Washington", "url": "https://en.wikipedia.org/wiki/Symphony_in_White,_No._1:_The_White_Girl", "license": "public domain", "source": "https://chromobase.huma-num.fr/narratives/from-colour-to-music-james-mcneill-whistler", "note": "the white dress and curtain"}, "Red lead": {"title": "Reichenau Epistolary", "artist": null, "date": "10th century", "where": "Fitzwilliam Museum, Cambridge", "url": "https://fitzmuseum.cam.ac.uk/illuminated/manuscript/discover/the-reichenau-epistolary/material/red-lead/folio/folio-74r", "license": "unknown", "source": "https://fitzmuseum.cam.ac.uk/illuminated/manuscript/discover/the-reichenau-epistolary/material/red-lead/folio/folio-74r", "note": "bright orange areas of the initial E panel"}, "Verdigris": {"title": "The Magdalen Reading", "artist": "Rogier van der Weyden", "date": "before 1438", "where": "National Gallery, London", "url": "https://en.wikipedia.org/wiki/The_Magdalen_Reading", "license": "public domain", "source": "https://colourlex.com/project/rogier-van-der-weyden-magdalen-reading", "note": "the Magdalen's green robe"}, "Green earth": {"title": "The Virgin and Child with Saints Dominic and Aurea", "artist": "Duccio", "date": "c. 1312–1315", "where": "National Gallery, London (NG566)", "url": "https://colourlex.com/project/duccio-the-virgin-and-child/", "license": "public domain", "source": "https://colourlex.com/project/duccio-the-virgin-and-child/", "note": "greenish underpaint of the flesh"}, "Weld": {"title": "Girl with a Pearl Earring", "artist": "Johannes Vermeer", "date": "c. 1665", "where": "Mauritshuis, The Hague", "url": "https://en.wikipedia.org/wiki/Girl_with_a_Pearl_Earring", "license": "public domain", "source": "https://essentialvermeer.com/palette/palette_weld.html", "note": "glaze of indigo and weld over the dark background"}, "Ultramarine": {"title": "The Milkmaid", "artist": "Johannes Vermeer", "date": "c. 1658", "where": "Rijksmuseum, Amsterdam", "url": "https://en.wikipedia.org/wiki/The_Milkmaid_(Vermeer)", "license": "public domain", "source": "https://colourlex.com/project/johannes-vermeer-the-milkmaid/", "note": "the blue of her garment and the tablecloth"}, "Maya blue": {"title": "Bonampak murals", "artist": null, "date": "c. 790", "where": "Bonampak, Chiapas, Mexico", "url": "https://en.wikipedia.org/wiki/Bonampak", "license": "unknown", "source": "https://en.wikipedia.org/wiki/Maya_blue", "note": "blue backgrounds of the wall paintings"}, "Lac": {"title": "The Virgin and Child Enthroned", "artist": "Margarito d'Arezzo", "date": "c. 1263-4", "where": "National Gallery, London (NG564)", "url": "https://en.wikipedia.org/wiki/Margaritone_d%27Arezzo", "license": "public domain", "source": "https://www.mdpi.com/2571-9408/6/2/41", "note": "red glaze on the Virgin's skirt (HPLC)"}, "Lead-tin yellow": {"title": "The Milkmaid", "artist": "Johannes Vermeer", "date": "c. 1657-58", "where": "Rijksmuseum, Amsterdam", "url": "https://en.wikipedia.org/wiki/The_Milkmaid_(Vermeer)", "license": "public domain", "source": "https://colourlex.com/project/lead-tin-yellow/", "note": "the yellow bodice"}, "Vivianite": {"title": "The Procuress", "artist": "Johannes Vermeer", "date": "1656", "where": "Gemäldegalerie Alte Meister, Dresden", "url": "https://en.wikipedia.org/wiki/The_Procuress_(Vermeer)", "license": "public domain", "source": "https://www.essentialvermeer.com/palette/rare.html", "note": "grey-blue areas of the foreground carpet"}, "Smalt": {"title": "Equestrian Portrait of Charles I", "artist": "Anthony van Dyck", "date": "c. 1637-38", "where": "National Gallery, London", "url": "https://en.wikipedia.org/wiki/Equestrian_Portrait_of_Charles_I", "license": "public domain", "source": "https://colourlex.com/project/smalt/", "note": "the sky"}, "Carmine": {"title": "The Night Watch", "artist": "Rembrandt van Rijn", "date": "1642", "where": "Rijksmuseum, Amsterdam", "url": "https://en.wikipedia.org/wiki/The_Night_Watch", "license": "public domain", "source": "https://www.rijksmuseum.nl/en/red-lake-pigments", "note": "dark red shadows of Van Ruytenburch's boot"}, "Logwood": {"title": "View of Het Steen, Antwerp", "artist": "Vincent van Gogh", "date": "1885", "where": "Van Gogh Museum, Amsterdam", "url": "https://www.artchive.com/artwork/view-of-het-steen-vincent-van-gogh-1885-antwerp-belgium/", "license": "public domain", "source": "https://pure.uva.nl/ws/files/184241510/135_Han_Neevel.pdf", "note": "chrome-logwood drawing ink"}, "Indian yellow": {"title": "The Starry Night", "artist": "Vincent van Gogh", "date": "1889", "where": "Museum of Modern Art, New York", "url": "https://en.wikipedia.org/wiki/The_Starry_Night", "license": "public domain", "source": "https://colourlex.com/project/indian-yellow", "note": "deeper yellow of the moon and stars"}, "Gamboge": {"title": "Saskia van Uylenburgh as Flora (Saskia with a Red Flower)", "artist": "Rembrandt van Rijn", "date": "1641", "where": "Gemäldegalerie Alte Meister, Dresden", "url": "https://colourlex.com/project/gamboge/", "license": "public domain", "source": "https://colourlex.com/project/gamboge/", "note": "the yellow belt"}, "Vandyke brown": {"title": "Saskia van Uylenburgh as Flora (Saskia with a Red Flower)", "artist": "Rembrandt van Rijn", "date": "1641", "where": "Gemäldegalerie Alte Meister, Dresden", "url": "https://colourlex.com/project/vandyke-brown/", "license": "public domain", "source": "https://colourlex.com/project/vandyke-brown/", "note": "green-brown background"}, "Prussian blue": {"title": "Under the Wave off Kanagawa (The Great Wave)", "artist": "Katsushika Hokusai", "date": "c. 1830-32", "where": "Metropolitan Museum of Art, New York (JP1847)", "url": "https://en.wikipedia.org/wiki/The_Great_Wave_off_Kanagawa", "license": "public domain", "source": "https://www.metmuseum.org/articles/great-wave", "note": "the blues of the sea, with indigo"}, "Scheele’s green": {"title": "Guildford from the Banks of the Wey", "artist": "J.M.W. Turner", "date": "c. 1805", "where": "Tate, London (N02310)", "url": "https://www.tate.org.uk/art/artworks/turner-guildford-from-the-banks-of-the-wey-n02310", "license": "unknown", "source": "https://heritagesciencejournal.springeropen.com/articles/10.1186/s40494-024-01192-7/tables/2", "note": "greens of the oil sketch (EDX)"}, "Cobalt blue": {"title": "The Umbrellas", "artist": "Pierre-Auguste Renoir", "date": "c. 1881-86", "where": "National Gallery, London (NG3268)", "url": "https://nationalgallery.org.uk/paintings/NG3268", "license": "public domain", "source": "https://colourlex.com/project/pierre-auguste-renoir-the-umbrellas/", "note": "early layers: left woman's bodice, girl's skirt"}, "Chrome yellow": {"title": "Sunflowers", "artist": "Vincent van Gogh", "date": "1888", "where": "National Gallery, London", "url": "https://en.wikipedia.org/wiki/Sunflowers_(Van_Gogh_series)", "license": "public domain", "source": "https://artsandculture.google.com/story/vincent-van-gogh-chrome-yellow-the-national-gallery-london/GgURl4IDCftC1A?hl=en", "note": "the yellows of flowers and background"}, "Chrome orange": {"title": "Olive Trees", "artist": "Vincent van Gogh", "date": "1889", "where": "Nelson-Atkins Museum of Art, Kansas City", "url": "https://nelson-atkins.org/fpc/post-impressionism/738/", "license": "public domain", "source": "https://nelson-atkins.org/fpc/post-impressionism/738/", "note": "in the palette with chrome yellow"}, "Emerald green": {"title": "Madame Roulin Rocking the Cradle (La Berceuse)", "artist": "Vincent van Gogh", "date": "1889", "where": "Art Institute of Chicago", "url": "https://en.wikipedia.org/wiki/La_Berceuse_(Van_Gogh)", "license": "public domain", "source": "https://colourlex.com/project/emerald-green", "note": "greens of the painting"}, "Synthetic ultramarine": {"title": "The Umbrellas", "artist": "Pierre-Auguste Renoir", "date": "c. 1881-86", "where": "National Gallery, London (NG3268)", "url": "https://nationalgallery.org.uk/paintings/NG3268", "license": "public domain", "source": "https://colourlex.com/project/pierre-auguste-renoir-the-umbrellas/", "note": "later layers: far umbrella, man's coat"}, "Zinc white": {"title": "Olive Trees", "artist": "Vincent van Gogh", "date": "1889", "where": "Nelson-Atkins Museum of Art, Kansas City", "url": "https://nelson-atkins.org/fpc/post-impressionism/738/", "license": "public domain", "source": "https://nelson-atkins.org/fpc/post-impressionism/738/", "note": "used almost exclusively as the white"}, "Viridian": {"title": "Café Terrace at Night", "artist": "Vincent van Gogh", "date": "1888", "where": "Kröller-Müller Museum, Otterlo", "url": "https://en.wikipedia.org/wiki/Caf%C3%A9_Terrace_at_Night", "license": "public domain", "source": "https://www.webexhibits.org/pigments/indiv/overview/viridian.html", "note": "greens, with Prussian blue"}, "Cadmium yellow": {"title": "The Scream", "artist": "Edvard Munch", "date": "1910", "where": "Munch Museum, Oslo", "url": "https://en.wikipedia.org/wiki/The_Scream", "license": "public domain", "source": "https://www.sciencenorway.no/art-art-history/scientists-have-determined-what-damaged-edvard-munchs-the-scream/1696138", "note": "degraded cadmium sulphide yellow studied in the 1910 version"}, "Zinc yellow": {"title": "A Sunday on La Grande Jatte", "artist": "Georges Seurat", "date": "1884–86", "where": "Art Institute of Chicago", "url": "https://en.wikipedia.org/wiki/A_Sunday_Afternoon_on_the_Island_of_La_Grande_Jatte", "license": "public domain", "source": "https://colourlex.com/project/seurat-la-grande-jatte/", "note": "zinc yellow dots in the grass have darkened to ochre-brown"}, "Mauveine": {"title": "Sixpence (6d) mauve postage stamp of Queen Victoria", "artist": "British Post Office", "date": "1867–1880", "where": "various philatelic collections", "url": "https://researchoutreach.org/articles/mystery-victorian-purple-dye/", "license": "public domain", "source": "https://researchoutreach.org/articles/mystery-victorian-purple-dye/", "note": "not a painting: Perkin’s mauve coloured the 6d stamp"}, "Cobalt violet": {"title": "Bathers at La Grenouillère", "artist": "Claude Monet", "date": "1869", "where": "National Gallery, London (NG6456)", "url": "https://colourlex.com/project/claude-monet-bathing-at-la-grenouillere/", "license": "public domain", "source": "https://colourlex.com/project/claude-monet-bathing-at-la-grenouillere/", "note": "mauve flowers and lighter water tones"}, "Cerulean blue": {"title": "The Gare Saint-Lazare", "artist": "Claude Monet", "date": "1877", "where": "National Gallery, London (NG6479)", "url": "https://colourlex.com/project/monet-the-gare-saint-lazare/", "license": "public domain", "source": "https://colourlex.com/project/monet-the-gare-saint-lazare/", "note": "mixed into the smoky blues of the station"}, "Manganese violet": {"title": "Alchemy", "artist": "Jackson Pollock", "date": "1947", "where": "Peggy Guggenheim Collection, Venice", "url": "https://colourlex.com/project/manganese-violet/", "license": "in copyright", "source": "https://colourlex.com/project/manganese-violet/", "note": "ColourLex's example painting for manganese violet"}, "Alizarin crimson": {"title": "Tree of Paradise", "artist": "Séraphine Louis", "date": "c. 1928", "where": "Museum of Modern Art, New York", "url": "https://www.moma.org/collection/works/78591", "license": "unknown", "source": "https://link.springer.com/article/10.1186/s40494-024-01190-9", "note": "synthetic alizarin confirmed by Raman and µ-FTIR"}, "Eosin": {"title": "Irises", "artist": "Vincent van Gogh", "date": "1889", "where": "J. Paul Getty Museum, Los Angeles", "url": "https://en.wikipedia.org/wiki/Irises_(painting)", "license": "public domain", "source": "https://getty.edu/news/getty-investigates-color-change-of-van-goghs-irises", "note": "faded geranium lake turned violet irises blue"}, "Rhodamine": {"title": "Fruits", "artist": "Séraphine Louis", "date": "1929–30", "where": "Museum of Modern Art, New York", "url": "https://www.moma.org/collection/works/95083", "license": "unknown", "source": "https://link.springer.com/article/10.1186/s40494-024-01190-9", "note": "rhodamine B lake in a pink-red paint, confirmed by SERS"}, "Cadmium orange": {"title": "Water-Lilies", "artist": "Claude Monet", "date": "after 1916", "where": "National Gallery, London (NG6343)", "url": "https://www.nationalgallery.org.uk/paintings/NG6343", "license": "public domain", "source": "https://colourlex.com/project/monet-water-lilies", "note": "identified by EDX in National Gallery study"}, "Cadmium red": {"title": "Broadway Boogie Woogie", "artist": "Piet Mondrian", "date": "1942–43", "where": "Museum of Modern Art, New York", "url": "https://www.moma.org/collection/works/78682", "license": "unknown", "source": "https://colourlex.com/project/piet-mondrian-broadway-boogie-woogie", "note": "red blocks, mapped by MA-XRF"}, "Titanium white": {"title": "Alchemy", "artist": "Jackson Pollock", "date": "1947", "where": "Peggy Guggenheim Collection, Venice", "url": "https://www.guggenheim-venice.it/en/art/works/alchemy/", "license": "in copyright", "source": "https://colourlex.com/project/jackson-pollock-alchemy", "note": "titanium white in a commercial zinc-titanium white paint (Rosi et al. 2016)"}, "Dioxazine violet": {"title": "There Is No Yes without a No – The Hermit", "artist": "António Dacosta", "date": "1985", "where": null, "url": "https://dev.rdpc.dspace.uevora.pt/items/1d006411-7650-449e-9b47-4256656571cf", "license": "in copyright", "source": "https://doi.org/10.1016/j.microc.2016.01.005", "note": "dioxazine violet identified by μ-Raman (Fragoso et al. 2016)"}, "Phthalo blue": {"title": "Mural", "artist": "Jackson Pollock", "date": "1943", "where": "Stanley Museum of Art, University of Iowa", "url": "https://getty.edu/research/scholars/research_projects/enlarge/enlarge_pollock.html", "license": "in copyright", "source": "https://colourlex.com/project/jackson-pollock-mural/", "note": "phthalo blue found in Getty technical study"}, "Manganese blue": {"title": "Number 1A, 1948", "artist": "Jackson Pollock", "date": "1948", "where": "Museum of Modern Art, New York", "url": "https://www.moma.org/collection/works/78699", "license": "in copyright", "source": "https://chemistry.stanford.edu/news/unraveling-mystery-jackson-pollocks-blue", "note": "turquoise-blue confirmed as manganese blue (2025 study)"}, "Phthalo green": {"title": "Alchemy", "artist": "Jackson Pollock", "date": "1947", "where": "Peggy Guggenheim Collection, Venice", "url": "https://www.guggenheim-venice.it/en/art/works/alchemy/", "license": "in copyright", "source": "https://colourlex.com/project/jackson-pollock-alchemy", "note": "phthalo green identified in 2015 conservation campaign"}, "Fluorescent yellow": {"title": "Bampur", "artist": "Frank Stella", "date": "1965", "where": "Los Angeles County Museum of Art", "url": "https://collections.lacma.org/object/29870", "license": "in copyright", "source": "https://www.latimes.com/california/story/2019-09-03/la-me-col1-day-glo-art-fading-lacma-saturn-yellow", "note": "Day-Glo Saturn Yellow, fading fastest in 2019 conservation"}, "Fluorescent pink": {"title": "Bampur", "artist": "Frank Stella", "date": "1965", "where": "Los Angeles County Museum of Art", "url": "https://collections.lacma.org/object/29870", "license": "in copyright", "source": "https://www.latimes.com/california/story/2019-09-03/la-me-col1-day-glo-art-fading-lacma-saturn-yellow", "note": "Day-Glo pinks still intense, per LACMA conservator"}, "Quinacridone magenta": {"title": "Tuttomondo", "artist": "Keith Haring", "date": "1989", "where": "Wall of Sant'Antonio Abate convent, Pisa", "url": "https://iris.cnr.it/handle/20.500.14243/335513", "license": "in copyright", "source": "https://iris.cnr.it/retrieve/25f50e70-1b54-4eb8-8202-6fab72b4fa21/prod_345868-doc_187984.pdf", "note": "quinacridone red on mural; supplier's Caparol red is PR122"}, "Quinacridone rose": {"title": "Three Brushstrokes", "artist": "Roy Lichtenstein", "date": "1984", "where": "J. Paul Getty Museum, Los Angeles", "url": "https://www.getty.edu/conservation/our_projects/science/outdoor/roy_lichtenstein_gci_case_study.pdf", "license": "in copyright", "source": "https://www.getty.edu/conservation/our_projects/science/outdoor/roy_lichtenstein_gci_case_study.pdf", "note": "PV19 quinacridone red in 1995 repaint layer"}, "Benzimidazolone orange": {"title": "Three Brushstrokes", "artist": "Roy Lichtenstein", "date": "1984", "where": "J. Paul Getty Museum, Los Angeles", "url": "https://www.getty.edu/conservation/our_projects/science/outdoor/roy_lichtenstein_gci_case_study.pdf", "license": "in copyright", "source": "https://www.getty.edu/conservation/our_projects/science/outdoor/roy_lichtenstein_gci_case_study.pdf", "note": "PO36 benzimidazolone orange in 1995 repaint red layer"}, "Pyrrole red": {"title": "Oriental carpet of colors", "artist": "H101 (Proyecto Ritual)", "date": "2010", "where": "Mural, Via Candelù, Reggio Emilia", "url": "https://www.capusrepository.unito.it/storage/resources/CESMAR7/ANALYTICAL RESEARCH/Analitical research_H101_ANTARES_CESMAR.pdf", "license": "in copyright", "source": "https://www.capusrepository.unito.it/storage/resources/CESMAR7/ANALYTICAL RESEARCH/Analitical research_H101_ANTARES_CESMAR.pdf", "note": "PR254 in spray-painted red, Raman (CAPuS project)"}, "YInMn blue": {"title": "Mimesis", "artist": "Atsushi Suwa", "date": "2022", "where": null, "url": "https://pigment.tokyo/en/blogs/article/atsuhi-suwa", "license": "in copyright", "source": "https://pigment.tokyo/en/blogs/article/atsuhi-suwa", "note": "artist states he used YInMn Blue alone in areas"}, "Vantablack": {"title": "Non-Object Black", "artist": "Anish Kapoor", "date": "2021–2022", "where": "Lisson Gallery", "url": "https://www.lissongallery.com/exhibitions/art-basel-miami-beach-2023/artwork/kapo220048", "license": "in copyright", "source": "https://www.lissongallery.com/exhibitions/art-basel-miami-beach-2023/artwork/kapo220048", "note": "medium listed as Vantablack"}, "Burnt sienna": {"title": "Madonna", "artist": "Edvard Munch", "date": "1894", "where": null, "url": "https://en.wikipedia.org/wiki/Madonna_(Munch)", "license": "public domain", "source": "https://colourlex.com/project/burnt-sienna", "note": "listed by ColourLex as an example of burnt sienna in painting"}, "Methyl violet": {"title": "Montmajour (drawing)", "artist": "Vincent van Gogh", "date": "1888", "where": null, "url": "https://pure.uva.nl/ws/files/944349/84693_328803.pdf", "license": "public domain", "source": "https://pure.uva.nl/ws/files/944349/84693_328803.pdf", "note": "a pen drawing: the ink contains methyl violet"}, "Hansa yellow": {"title": "Form Against Yellow", "artist": "Alexander Calder", "date": "1936", "where": null, "url": "https://colourlex.com/project/arylide-yellow/", "license": "in copyright", "source": "https://colourlex.com/project/arylide-yellow/", "note": "listed by ColourLex as an example of arylide yellow"}};
+const IMGS = /*IMAGES*/{"Yellow ochre": {"src": "img/yellow-ochre.jpg", "credit": "Wikimedia Commons, Public domain", "page": "https://commons.wikimedia.org/wiki/File:Lascaux2.jpg"}, "Raw umber": {"src": "img/raw-umber.jpg", "credit": "Wikimedia Commons, Public domain", "page": "https://commons.wikimedia.org/wiki/File:Lascaux_painting.jpg"}, "Orpiment": {"src": "img/orpiment.jpg", "credit": "Wikimedia Commons, Public domain", "page": "https://commons.wikimedia.org/wiki/File:KellsFol292rIncipJohn.jpg"}, "Han blue": {"src": "img/han-blue.jpg", "credit": "Wikimedia Commons, Public domain", "page": "https://commons.wikimedia.org/wiki/File:Eastern_Han_Luoyang_Mural_of_Liubo_players.jpg"}, "Carbon black": {"src": "img/carbon-black.jpg", "credit": "Wikimedia Commons, CC BY-SA 4.0, Claude Valette", "page": "https://commons.wikimedia.org/wiki/File:13_PanneauDesChevaux(D%C3%A9tail).jpg"}, "Red ochre": {"src": "img/red-ochre.jpg", "credit": "Wikimedia Commons, Public domain", "page": "https://commons.wikimedia.org/wiki/File:Altamira,_bison.jpg"}, "Cinnabar": {"src": "img/cinnabar.jpg", "credit": "Wikimedia Commons, Public domain", "page": "https://commons.wikimedia.org/wiki/File:Fresque_des_myt%C3%A8res,_Pomp%C3%A9i.jpg"}, "Indigo": {"src": "img/indigo.jpg", "credit": "Wikimedia Commons, Public domain", "page": "https://commons.wikimedia.org/wiki/File:1665_Girl_with_a_Pearl_Earring.jpg"}, "Weld": {"src": "img/weld.jpg", "credit": "Wikimedia Commons, Public domain", "page": "https://commons.wikimedia.org/wiki/File:1665_Girl_with_a_Pearl_Earring.jpg"}, "Egyptian blue": {"src": "img/egyptian-blue.jpg", "credit": "Wikimedia Commons, Public domain", "page": "https://commons.wikimedia.org/wiki/File:Le_Jardin_de_N%C3%A9bamoun.jpg"}, "Azurite": {"src": "img/azurite.jpg", "credit": "Wikimedia Commons, Public domain", "page": "https://commons.wikimedia.org/wiki/File:Albrecht_Altdorfer,_Christ_Taking_Leave_of_His_Mother_(probably_1520).jpg"}, "Malachite": {"src": "img/malachite.jpg", "credit": "Wikimedia Commons, Public domain", "page": "https://commons.wikimedia.org/wiki/File:ViennGenFol12vJacob.jpg"}, "Naples yellow": {"src": "img/naples-yellow.jpg", "credit": "Wikimedia Commons, Public domain", "page": "https://commons.wikimedia.org/wiki/File:%C3%89douard_Manet_-_Music_in_the_Tuileries_Gardens.jpg"}, "Realgar": {"src": "img/realgar.jpg", "credit": "Wikimedia Commons, Public domain", "page": "https://commons.wikimedia.org/wiki/File:Titian_Bacchus_and_Ariadne.jpg"}, "Kermes": {"src": "img/kermes.jpg", "credit": "Wikimedia Commons, Public domain", "page": "https://commons.wikimedia.org/wiki/File:Margareta_van_Eyck.jpg"}, "Han purple": {"src": "img/han-purple.jpg", "credit": "Wikimedia Commons, CC0, Gary Todd", "page": "https://commons.wikimedia.org/wiki/File:Qin_Shihuang_Terracotta_Army,_Pit_1.jpg"}, "Lead white": {"src": "img/lead-white.jpg", "credit": "Wikimedia Commons, Public domain", "page": "https://commons.wikimedia.org/wiki/File:Whistler_James_Symphony_in_White_no_1_(The_White_Girl)_1862.jpg"}, "Verdigris": {"src": "img/verdigris.jpg", "credit": "Wikimedia Commons, Public domain", "page": "https://commons.wikimedia.org/wiki/File:The_Magdalen_Reading_-_Rogier_van_der_Weyden.jpg"}, "Green earth": {"src": "img/green-earth.jpg", "credit": "Wikimedia Commons, Public domain", "page": "https://commons.wikimedia.org/wiki/File:Duccio_London_triptych.jpg"}, "Ultramarine": {"src": "img/ultramarine.jpg", "credit": "Wikimedia Commons, Public domain", "page": "https://commons.wikimedia.org/wiki/File:Johannes_Vermeer_-_Het_melkmeisje_-_Google_Art_Project.jpg"}, "Lead-tin yellow": {"src": "img/lead-tin-yellow.jpg", "credit": "Wikimedia Commons, Public domain", "page": "https://commons.wikimedia.org/wiki/File:Johannes_Vermeer_-_Het_melkmeisje_-_Google_Art_Project.jpg"}};
+const USERIMG = {};
+const imgFor = name => USERIMG[name] || (IMGS[name] ? { src: IMGS[name].src, credit: IMGS[name].credit, page: IMGS[name].page } : null);
+const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+const safeUrl = u => /^https:\/\//.test(u || '') ? u : null;
+function exLine(name) {
+  const e = EX[name]; if (!e || !e.title) return '';
+  const t = safeUrl(e.url) ? `<a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.title)}</a>` : `<i>${esc(e.title)}</i>`;
+  const by = [e.artist, e.date].filter(Boolean).map(esc).join(', ');
+  return `Seen in ${t}${by ? ', ' + by : ''}${e.where ? ' · ' + esc(e.where) : ''}${e.note ? ' — ' + esc(e.note) : ''}${safeUrl(e.source) && e.source !== e.url ? ` <a class="src" href="${esc(e.source)}" target="_blank" rel="noopener">evidence</a>` : ''}`;
+}
+const s2l = c => c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+const l2s = c => c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(Math.max(c, 0), 1 / 2.4) - 0.055;
+const FLOOR = 0.0003, LNF = Math.log(FLOOR);
+const hex2 = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16) / 255);
+const toLog = s => s.map(c => Math.log(Math.max(s2l(c), FLOOR)));
+const fromLog = q => q.map(v => Math.min(1, Math.max(0, l2s(Math.exp(Math.min(0, v))))));
+const css = s => `rgb(${s.map(v => Math.round(v * 255)).join(',')})`;
+PIG.forEach(p => { p.srgb = hex2(p[1]); p.log = toLog(p.srgb); });
+
+// ---------- timeline mapping ----------
+const SEG = [[-50000, 0], [-40000, 25], [-3000, 130], [1500, 455], [2026, 1000]];
+function t2y(t) { for (let i = 1; i < SEG.length; i++) if (t <= SEG[i][1]) { const [y0, t0] = SEG[i - 1], [y1, t1] = SEG[i]; return y0 + (y1 - y0) * (t - t0) / (t1 - t0); } return 2026; }
+function y2t(y) { for (let i = 1; i < SEG.length; i++) if (y <= SEG[i][0]) { const [y0, t0] = SEG[i - 1], [y1, t1] = SEG[i]; return t0 + (t1 - t0) * (y - y0) / (y1 - y0); } return 1000; }
+const fmtY = y => y < 0 ? `${Math.round(-y).toLocaleString('en')} BC` : y < 1000 ? `${Math.max(1, Math.round(y))} AD` : `${Math.round(y)}`;
+
+// ---------- convex hull in log-reflectance space ----------
+function hull3(P) {
+  const n = P.length; if (n < 4) return null;
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const dt = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = a => Math.hypot(a[0], a[1], a[2]);
+  const eps = 1e-7;
+  let i0 = 0, i1 = -1, i2 = -1, i3 = -1, best = 0;
+  for (let i = 0; i < n; i++) { const d = len(sub(P[i], P[i0])); if (d > best) { best = d; i1 = i; } }
+  if (best < 1e-6) return null; best = 0;
+  for (let i = 0; i < n; i++) { const d = len(cr(sub(P[i1], P[i0]), sub(P[i], P[i0]))); if (d > best) { best = d; i2 = i; } }
+  if (best < 1e-6) return null; best = 0;
+  const pn = cr(sub(P[i1], P[i0]), sub(P[i2], P[i0]));
+  for (let i = 0; i < n; i++) { const d = Math.abs(dt(pn, sub(P[i], P[i0]))); if (d > best) { best = d; i3 = i; } }
+  if (best < 1e-6) return null;
+  const C = [0, 1, 2].map(k => (P[i0][k] + P[i1][k] + P[i2][k] + P[i3][k]) / 4);
+  const mk = (a, b, c) => {
+    let nn = cr(sub(P[b], P[a]), sub(P[c], P[a]));
+    if (dt(nn, sub(C, P[a])) > 0) { [b, c] = [c, b]; nn = nn.map(v => -v); }
+    const l = len(nn) || 1; nn = nn.map(v => v / l);
+    return { v: [a, b, c], n: nn, d: dt(nn, P[a]) };
+  };
+  let F = [mk(i0, i1, i2), mk(i0, i1, i3), mk(i0, i2, i3), mk(i1, i2, i3)];
+  const used = new Set([i0, i1, i2, i3]);
+  for (let p = 0; p < n; p++) {
+    if (used.has(p)) continue;
+    const vis = F.filter(f => dt(f.n, P[p]) - f.d > eps);
+    if (!vis.length) continue;
+    const E = new Set(); vis.forEach(f => { const v = f.v; for (let k = 0; k < 3; k++) E.add(v[k] + ',' + v[(k + 1) % 3]); });
+    const hor = []; vis.forEach(f => { const v = f.v; for (let k = 0; k < 3; k++) { const a = v[k], b = v[(k + 1) % 3]; if (!E.has(b + ',' + a)) hor.push([a, b]); } });
+    F = F.filter(f => !vis.includes(f));
+    hor.forEach(([a, b]) => F.push(mk(a, b, p)));
+  }
+  return F;
+}
+const inside = (F, q) => F.every(f => f.n[0] * q[0] + f.n[1] * q[1] + f.n[2] * q[2] - f.d <= 1e-6);
+
+// ---------- reference samples for coverage ----------
+let seed = 7; const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+function oklabToLin(L, a, b) {
+  const l_ = L + 0.3963377774 * a + 0.2158037573 * b, m_ = L - 0.1055613458 * a - 0.0638541728 * b, s_ = L - 0.0894841775 * a - 1.2914855480 * b;
+  const l = l_ ** 3, m = m_ ** 3, s = s_ ** 3;
+  return [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s];
+}
+const PERC = [];   // uniform in OKLab, inside sRGB
+for (let i = 0; i < 60000 && PERC.length < 9000; i++) {
+  const lin = oklabToLin(rnd(), rnd() * 0.52 - 0.24, rnd() * 0.52 - 0.32);
+  if (lin.every(v => v >= 0 && v <= 1)) PERC.push(lin.map(v => Math.log(Math.max(v, FLOOR))));
+}
+const CUBE = []; const G = 18;
+for (let r = 0; r < G; r++) for (let g = 0; g < G; g++) for (let b = 0; b < G; b++) CUBE.push(toLog([(r + .5) / G, (g + .5) / G, (b + .5) / G]));
+const share = (F, S) => F ? S.reduce((n, q) => n + (inside(F, q) ? 1 : 0), 0) / S.length : 0;
+
+// era table: one hull per distinct introduction date
+const YEARS = [...new Set(PIG.map(p => p[2]))].sort((a, b) => a - b);
+const ERAS = YEARS.map(y => {
+  const av = PIG.filter(p => p[2] <= y), F = hull3(av.map(p => p.log));
+  return { y, av, F, perc: share(F, PERC), cube: share(F, CUBE) };
+});
+const eraAt = y => { let e = null; for (const E of ERAS) if (E.y <= y) e = E; return e; };
+
+// ---------- 3D ----------
+const SQ3 = Math.sqrt(3), e1 = [2, -1, -1].map(v => v / Math.sqrt(6)), e2 = [0, 1, -1].map(v => v / Math.SQRT2), u = [1, 1, 1].map(v => v / SQ3);
+const pos = s => { const x = s[0] * e1[0] + s[1] * e1[1] + s[2] * e1[2], y = s[0] * e2[0] + s[1] * e2[1] + s[2] * e2[2], z = (s[0] + s[1] + s[2]) / SQ3; return new THREE.Vector3(x, z - SQ3 / 2, -y); };
+const canvas = $('gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
+camera.position.set(0, 0, 5.6);
+const root = new THREE.Group(); root.rotation.x = 0.42; root.rotation.y = -0.6; scene.add(root);
+// the cube
+const CORN = { Black: [0, 0, 0], Red: [1, 0, 0], Green: [0, 1, 0], Blue: [0, 0, 1], Yellow: [1, 1, 0], Cyan: [0, 1, 1], Magenta: [1, 0, 1], White: [1, 1, 1] };
+{
+  const P = [], C = [], N = 24;
+  for (let a = 0; a < 8; a++) for (let b = 0; b < 3; b++) {
+    if (a & (1 << b)) continue;
+    const p = [a & 1, (a >> 1) & 1, (a >> 2) & 1], q = p.slice(); q[b] = 1;
+    for (let i = 0; i < N; i++) for (const t of [i / N, (i + 1) / N]) { const s = p.map((v, k) => v + (q[k] - v) * t); const v = pos(s); P.push(v.x, v.y, v.z); C.push(...s); }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+  root.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ vertexColors: true })));
+  const fg = new THREE.BoxGeometry(1, 1, 1); fg.translate(0.5, 0.5, 0.5);
+  const fp = fg.attributes.position; for (let i = 0; i < fp.count; i++) { const v = pos([fp.getX(i), fp.getY(i), fp.getZ(i)]); fp.setXYZ(i, v.x, v.y, v.z); }
+  root.add(new THREE.Mesh(fg, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.035, depthWrite: false, side: THREE.BackSide })));
+}
+const cornerEls = Object.keys(CORN).map(k => { const d = document.createElement('div'); d.className = 'corner'; d.textContent = k; $('corners').appendChild(d); return { el: d, v: pos(CORN[k]).multiplyScalar(1.12) }; });
+// hull + pigment dots
+let hullGroup = null, curEra = null;
+const solidMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+const ridgeMat = new THREE.MeshBasicMaterial({ vertexColors: true });
+const edgeMat = new THREE.LineBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.32 });
+function hullObject(PL, F) {
+  const grp = new THREE.Group();
+  const N = 14, P = [], C = [], I = [];
+  const ridge = (A, B, r, shade = 0.72) => {
+    const S = 16, pts = [], cols = [];
+    for (let i = 0; i <= S; i++) { const c = fromLog(A.map((x, m) => x + (B[m] - x) * i / S)); pts.push(pos(c)); cols.push(c); }
+    if (pts[0].distanceTo(pts[S]) < 1e-4) return;
+    const R = 7, g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), S, r, R, false), cc = [];
+    for (let i = 0; i <= S; i++) for (let j = 0; j <= R; j++) cc.push(...cols[i].map(v => v * shade));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(cc, 3));
+    grp.add(new THREE.Mesh(g, ridgeMat));
+  };
+  if (PL.length < 2) return grp;
+  if (!F && PL.length === 2) { ridge(PL[0], PL[1], 0.022, 1); return grp; }
+  const faces = F || (PL.length === 3 ? [{ v: [0, 1, 2] }] : []);
+  for (const f of faces) {
+    const [A, B, Cc] = f.v.map(i => PL[i]), base = P.length / 3, idx = {};
+    let k = 0;
+    for (let i = 0; i <= N; i++) for (let j = 0; j <= N - i; j++) {
+      const a = 1 - (i + j) / N, b = i / N, c = j / N, q = [0, 1, 2].map(m => a * A[m] + b * B[m] + c * Cc[m]), s = fromLog(q), v = pos(s);
+      P.push(v.x, v.y, v.z); C.push(...s); idx[i + ',' + j] = base + k++;
+    }
+    for (let i = 0; i < N; i++) for (let j = 0; j < N - i; j++) {
+      I.push(idx[i + ',' + j], idx[(i + 1) + ',' + j], idx[i + ',' + (j + 1)]);
+      if (j < N - i - 1) I.push(idx[(i + 1) + ',' + j], idx[(i + 1) + ',' + (j + 1)], idx[i + ',' + (j + 1)]);
+    }
+  }
+  if (P.length) {
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I);
+    grp.add(new THREE.Mesh(g, solidMat));
+  }
+  const seen = new Set(), LP = [];
+  for (const f of faces) for (let k = 0; k < 3; k++) {
+    const a = f.v[k], b = f.v[(k + 1) % 3], key = Math.min(a, b) + '-' + Math.max(a, b);
+    if (seen.has(key)) continue; seen.add(key);
+    for (let i = 0; i < 20; i++) for (const t of [i / 20, (i + 1) / 20]) { const v = pos(fromLog(PL[a].map((x, m) => x + (PL[b][m] - x) * t))); LP.push(v.x, v.y, v.z); }
+  }
+  if (LP.length) { const eg = new THREE.BufferGeometry(); eg.setAttribute('position', new THREE.Float32BufferAttribute(LP, 3)); grp.add(new THREE.LineSegments(eg, edgeMat)); }
+  return grp;
+}
+function disposeGroup(g) { if (g) { g.parent && g.parent.remove(g); g.traverse(o => o.geometry && o.geometry.dispose()); } }
+function buildHull(E) {
+  disposeGroup(hullGroup);
+  hullGroup = E ? hullObject(E.av.map(p => p.log), E.F) : new THREE.Group();
+  root.add(hullGroup);
+}
+const dotGeo = new THREE.SphereGeometry(0.028, 14, 10);
+const dots = PIG.map(p => {
+  const m = new THREE.Mesh(dotGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(...p.srgb), transparent: true }));
+  m.position.copy(pos(p.srgb)); m.userData.p = p;
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.036, 0.046, 24), new THREE.MeshBasicMaterial({ color: 0xece9e2, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthTest: false }));
+  m.add(ring); m.userData.ring = ring; root.add(m); return m;
+});
+const brushMark = new THREE.Mesh(new THREE.OctahedronGeometry(0.06), new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, depthTest: false }));
+brushMark.renderOrder = 10; root.add(brushMark);
+function applyVisibility() {
+  const y = curYear, fut = $('future').checked, ghost = $('ghost').checked;
+  solidMat.transparent = ghost; solidMat.opacity = ghost ? 0.38 : 1; solidMat.depthWrite = !ghost; solidMat.needsUpdate = true;
+  dots.forEach(d => {
+    const p = d.userData.p, have = p[2] <= y;
+    d.visible = have || fut;
+    d.material.opacity = have ? 1 : 0.28;
+    d.scale.setScalar(have ? 1 : 0.7);
+    d.userData.ring.visible = have && (ghost || !curEra || !curEra.F || onHull(p));
+    d.userData.ring.lookAt(camera.position);
+  });
+}
+function onHull(p) { // is this pigment a vertex of the current hull?
+  const i = curEra.av.indexOf(p); if (i < 0) return false;
+  return curEra.F ? curEra.F.some(f => f.v.includes(i)) : curEra.av.length <= 3;
+}
+function size3d() { const r = $('stage').getBoundingClientRect(); if (!r.width) return; renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix(); }
+function draw() {
+  dots.forEach(d => d.userData.ring.quaternion.copy(root.quaternion).invert());
+  renderer.render(scene, camera);
+  const r = $('stage').getBoundingClientRect();
+  cornerEls.forEach(c => { const v = c.v.clone().applyMatrix4(root.matrixWorld).project(camera); c.el.style.left = ((v.x + 1) / 2 * r.width) + 'px'; c.el.style.top = ((1 - v.y) / 2 * r.height) + 'px'; });
+}
+new ResizeObserver(() => { size3d(); draw(); }).observe($('stage'));
+let drag = null, spinning = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+$('spin').checked = spinning;
+canvas.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); canvas.style.cursor = 'grabbing'; });
+canvas.addEventListener('pointerup', () => { drag = null; canvas.style.cursor = 'grab'; });
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+canvas.addEventListener('pointermove', e => {
+  if (drag) { root.rotation.y += (e.clientX - drag[0]) * 0.01; root.rotation.x = Math.max(-1.4, Math.min(1.4, root.rotation.x + (e.clientY - drag[1]) * 0.01)); drag = [e.clientX, e.clientY]; $('tip').hidden = true; draw(); return; }
+  const r = canvas.getBoundingClientRect(); mouse.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+  ray.setFromCamera(mouse, camera);
+  const hits = ray.intersectObjects(dots.filter(d => d.visible), false);
+  const tip = $('tip');
+  if (hits.length) { const p = hits[0].object.userData.p; const ex = EX[p[0]]; tip.innerHTML = `<b>${p[0]}</b><span>${p[3]}${p[4] ? ' · dye' : ''}${/^Fluorescent/.test(p[0]) ? ' · glows' : ''}</span>${ex && ex.title ? `<i>${esc(ex.title)}${ex.artist ? ', ' + esc(ex.artist) : ''}</i>` : ''}`; tip.style.left = (e.clientX - r.left) + 'px'; tip.style.top = (e.clientY - r.top) + 'px'; tip.hidden = false; }
+  else tip.hidden = true;
+});
+canvas.addEventListener('pointerleave', () => $('tip').hidden = true);
+$('spin').addEventListener('change', e => spinning = e.target.checked);
+['ghost', 'future'].forEach(id => $(id).addEventListener('change', () => { applyVisibility(); draw(); }));
+
+// ---------- year ----------
+let curYear = -50000;
+function setT(t, fromSlider) {
+  const y = t2y(t); curYear = y;
+  if (!fromSlider) $('yr').value = t;
+  $('year').textContent = fmtY(y);
+  const E = eraAt(y);
+  if (E !== curEra) { curEra = E; buildHull(E); renderPalette(); }
+  const latest = E ? E.av.filter(p => p[2] === E.y) : [];
+  $('newest').innerHTML = latest.length ? `${E.av.length === latest.length ? 'Palette' : 'Newest'}: <b>${latest.map(p => p[0]).join(', ')}</b> (${latest[0][3]})` : '';
+  const nb = E ? E.av.filter(onHull).length : 0, n = E ? E.av.length : 0;
+  const shape = n === 1 ? 'one colour, no mixing yet' : n === 2 ? 'mixes form a line' : n === 3 && !E.F ? 'mixes form a flat sheet' : `${n} pigments · ${nb} on the surface`;
+  $('readout').innerHTML = E ? `<b>${(E.perc * 100).toFixed(0)}%</b><span>of screen colours, perceptually</span><span>${(E.cube * 100).toFixed(0)}% of the cube's volume</span><span>${shape}</span>` : '';
+  applyVisibility(); draw();
+}
+$('yr').addEventListener('input', e => { stopPlay(); setT(+e.target.value, true); });
+// spark + ticks
+{
+  const pts = []; ERAS.forEach((E, i) => { const x0 = y2t(E.y), x1 = i + 1 < ERAS.length ? y2t(ERAS[i + 1].y) : 1000, h = 40 - E.perc * 38; pts.push([x0, h], [x1, h]); });
+  const d = 'M0 42 ' + pts.map(([x, y]) => `L${x.toFixed(1)} ${y.toFixed(1)}`).join(' ') + ' L1000 42Z';
+  $('spark').innerHTML = `<path d="${d}" fill="rgba(227,178,60,.16)" stroke="rgba(227,178,60,.7)" stroke-width="1.2" vector-effect="non-scaling-stroke"/>`
+    + PIG.map(p => `<line x1="${y2t(p[2]).toFixed(1)}" x2="${y2t(p[2]).toFixed(1)}" y1="36" y2="42" stroke="${p[1]}" stroke-width="2" vector-effect="non-scaling-stroke"/>`).join('');
+  const T = [[-50000, '50,000 BC'], [-3000, '3000 BC'], [1, '1 AD'], [1500, '1500'], [1700, '1700'], [1800, '1800'], [1900, '1900'], [2000, '2000']];
+  const MINOR = new Set([-40000, -3000, 1700, 1900]);
+  $('ticks').innerHTML = T.map(([y, l]) => `<span${MINOR.has(y) ? ' class="minor"' : ''} style="left:${(y2t(y) / 10).toFixed(2)}%">${l}</span>`).join('');
+}
+// play
+let playing = false, lastTs = 0;
+function stopPlay() { playing = false; $('play').setAttribute('aria-pressed', 'false'); $('play').textContent = 'Play through history'; }
+$('play').addEventListener('click', () => {
+  if (playing) { stopPlay(); return; }
+  if (+$('yr').value >= 999) $('yr').value = 0;
+  playing = true; lastTs = 0; $('play').setAttribute('aria-pressed', 'true'); $('play').textContent = 'Pause';
+});
+function tick(ts) {
+  if (playing) {
+    const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0; lastTs = ts;
+    const t = Math.min(1000, +$('yr').value + dt * 45); setT(t); if (t >= 1000) stopPlay();
+  }
+  if (spinning && !drag && !videoBusy) { root.rotation.y += 0.0025; draw(); }
+  requestAnimationFrame(tick);
+}
+
+// ---------- video ----------
+// Rendered frame by frame (WebCodecs + MP4), so it comes out smooth however slow the machine is.
+let videoBusy = false, videoCancel = false, vRenderer = null;
+const SEQ = PIG.map((p, i) => [p, i]).sort((a, b) => a[0][2] - b[0][2] || a[1] - b[1]).map(o => o[0]);
+const ease = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+const easeBack = x => { if (x <= 0) return 0; if (x >= 1) return 1; const c = 1.9; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+const clamp01 = x => x < 0 ? 0 : x > 1 ? 1 : x;
+function facing(p, prevYaw) {
+  const v = pos(p.srgb), r = Math.hypot(v.x, v.z);
+  let yaw = r < 0.07 ? prevYaw : Math.atan2(-v.x, v.z);
+  const zp = -v.x * Math.sin(yaw) + v.z * Math.cos(yaw);
+  const pitch = Math.max(-0.55, Math.min(0.75, Math.atan2(v.y, Math.max(0.25, zp)) * 0.85 + 0.12));
+  return [yaw, pitch];
+}
+function prepVideo() {
+  const steps = [], logs = [];
+  let yaw = -0.6;
+  SEQ.forEach((p, k) => {
+    const prevF = k >= 4 ? hull3(logs) : null;
+    const inside = prevF ? inside3(prevF, p.log) : false;
+    logs.push(p.log);
+    const F = hull3(logs);
+    const [y2, pt] = facing(p, yaw); yaw = y2;
+    steps.push({ p, F, inside, perc: share(F, PERC), yaw, pitch: pt });
+  });
+  for (let k = 1; k < steps.length; k++) { // unwrap yaw so each turn is the short way round
+    let d = steps[k].yaw - steps[k - 1].yaw; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; steps[k].yaw = steps[k - 1].yaw + d;
+  }
+  return steps;
+}
+const inside3 = (F, q) => F.every(f => f.n[0] * q[0] + f.n[1] * q[1] + f.n[2] * q[2] - f.d <= 1e-7);
+function roundRect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+async function renderVideo(opt, onProgress) {
+  const Wv = opt.h * 16 / 9, Hv = opt.h, fps = 30, INTRO = opt.full ? 5 : 3, OUTRO = opt.full ? 8 : 6;
+  const steps = prepVideo().slice(0, opt.maxSteps || Infinity), n = steps.length;
+  const D = opt.full ? (300 - INTRO - OUTRO) / (SEQ.length - 1) : opt.beat;
+  // beat timing, as fractions of one pigment's beat
+  const PH = opt.full ? { turn: 0.28, pop: 0.28, popDur: 0.07, grow: 0.33, growDur: 0.2, lab: 0.36, labDur: 0.07, fade: 0.08, ex: 0.47, exDur: 0.08 }
+    : { turn: 0.45, pop: 0.45, popDur: 0.18, grow: 0.5, growDur: 0.3, lab: 0.55, labDur: 0.15, fade: 0.18 };
+  const total = INTRO + (n - 1) * D + OUTRO, frames = Math.round(total * fps);
+  if (!vRenderer) vRenderer = new THREE.WebGLRenderer({ canvas: document.createElement('canvas'), antialias: true, alpha: true, preserveDrawingBuffer: true });
+  vRenderer.setPixelRatio(1); vRenderer.setSize(Wv, Hv, false);
+  const vcam = new THREE.PerspectiveCamera(30, Wv / Hv, 0.1, 50); vcam.position.set(0.32, -0.02, 5.1); vcam.lookAt(0.32, -0.02, 0);
+  const comp = document.createElement('canvas'); comp.width = Wv; comp.height = Hv; const cx = comp.getContext('2d');
+  try { await document.fonts.ready; } catch (e) { }
+  const vImgs = {};
+  if (opt.full) await Promise.all(PIG.map(async p => { const im = imgFor(p[0]); if (!im) return; const el = new Image(); el.src = im.src; try { await el.decode(); vImgs[p[0]] = el; } catch (e) { } }));
+  // encoder
+  let encoder = null, muxer = null, encErr = null, rec = null, chunks = [];
+  const bitrate = opt.h >= 1080 ? 6e6 : 3.5e6;
+  if (window.VideoEncoder && window.Mp4Muxer) {
+    for (const c of [['avc1.640028', 'avc'], ['avc1.4d0028', 'avc'], ['avc1.42e028', 'avc'], ['vp09.00.40.08', 'vp9']]) {
+      const cfg = { codec: c[0], width: Wv, height: Hv, bitrate, framerate: fps, ...(c[1] === 'avc' ? { avc: { format: 'avc' } } : {}) };
+      try { const sup = await VideoEncoder.isConfigSupported(cfg); if (!sup.supported) continue; } catch (e) { continue; }
+      muxer = new Mp4Muxer.Muxer({ target: new Mp4Muxer.ArrayBufferTarget(), video: { codec: c[1], width: Wv, height: Hv, frameRate: fps }, fastStart: 'in-memory' });
+      encoder = new VideoEncoder({ output: (ch, meta) => muxer.addVideoChunk(ch, meta), error: e => encErr = e });
+      encoder.configure(cfg); break;
+    }
+  }
+  if (!encoder) { // fallback: record in real time
+    const stream = comp.captureStream(fps), mime = ['video/mp4;codecs=avc1', 'video/webm;codecs=vp9', 'video/webm'].find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m));
+    if (!mime) throw new Error('This browser cannot make videos. Try a recent Chrome, Edge or Safari.');
+    rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: bitrate }); rec.ondataavailable = e => e.data.size && chunks.push(e.data); rec.start(250);
+  }
+  // scene state
+  const saved = { rx: root.rotation.x, ry: root.rotation.y, ghost: $('ghost').checked };
+  if (hullGroup) hullGroup.visible = false;
+  brushMark.visible = false; dots.forEach(d => { d.visible = false; d.userData.ring.visible = false; });
+  solidMat.transparent = false; solidMat.opacity = 1; solidMat.depthWrite = true; solidMat.needsUpdate = true;
+  let vh = null, vhKey = '';
+  const setHull = (logs, F, key) => { if (key === vhKey) return; disposeGroup(vh); vh = hullObject(logs, F); root.add(vh); vhKey = key; };
+  const dotOf = p => dots[PIG.indexOf(p)];
+  const yearAtStep = k => steps[Math.max(0, k)].p[2];
+  const hud = (k, u, phase) => {
+    const S = Hv / 1080;
+    cx.textBaseline = 'alphabetic';
+    // title
+    cx.fillStyle = 'rgba(20,20,20,.75)'; cx.font = `${Math.round(30 * S)}px "Young Serif", Georgia, serif`; cx.fillText("The Painter's Gamut", 64 * S, 84 * S);
+    cx.font = `${Math.round(20 * S)}px Figtree, Arial, sans-serif`; cx.fillStyle = 'rgba(20,20,20,.6)';
+    cx.fillText('Colours mixable from the pigments known in each year, inside the screen’s RGB cube', 64 * S, 118 * S);
+    // year + stats
+    let yT, perc, count;
+    if (phase === 'intro') { yT = 0; perc = 0; count = 1; }
+    else if (phase === 'outro') { yT = y2t(yearAtStep(n - 1)) + (1000 - y2t(yearAtStep(n - 1))) * ease(u / 0.12); perc = steps[n - 1].perc; count = n; }
+    else {
+      const a = ease(u / PH.turn); yT = y2t(yearAtStep(k - 1)) + (y2t(yearAtStep(k)) - y2t(yearAtStep(k - 1))) * a;
+      const g = ease((u - PH.grow) / PH.growDur); perc = steps[k - 1].perc + (steps[k].perc - steps[k - 1].perc) * g; count = k + (u >= PH.pop ? 1 : 0);
+    }
+    cx.fillStyle = '#141414'; cx.font = `${Math.round(108 * S)}px "Young Serif", Georgia, serif`;
+    cx.fillText(fmtY(t2y(yT)), 64 * S, Hv - 132 * S);
+    cx.font = `500 ${Math.round(26 * S)}px Figtree, Arial, sans-serif`; cx.fillStyle = 'rgba(20,20,20,.78)';
+    cx.fillText(`${count} pigment${count > 1 ? 's' : ''} and dyes  ·  ${(perc * 100).toFixed(0)}% of screen colours`.replace(' and dyes', count > 1 ? ' and dyes' : ''), 64 * S, Hv - 86 * S);
+    // timeline strip
+    const x0 = 64 * S, x1 = Wv - 64 * S, ty = Hv - 44 * S;
+    cx.fillStyle = 'rgba(20,20,20,.25)'; cx.fillRect(x0, ty, x1 - x0, 3 * S);
+    PIG.forEach(p => { const x = x0 + (x1 - x0) * y2t(p[2]) / 1000; cx.fillStyle = p[1]; cx.globalAlpha = p[2] <= t2y(yT) + 1e-6 ? 1 : 0.25; cx.fillRect(x - 1.5 * S, ty - 9 * S, 3 * S, 9 * S); });
+    cx.globalAlpha = 1; cx.fillStyle = '#141414'; const xm = x0 + (x1 - x0) * yT / 1000; cx.beginPath(); cx.arc(xm, ty + 1.5 * S, 7 * S, 0, 2 * Math.PI); cx.fill();
+    // corner names
+    cx.font = `500 ${Math.round(17 * S)}px "IBM Plex Mono", monospace`; cx.fillStyle = 'rgba(20,20,20,.7)'; cx.textAlign = 'center';
+    cornerEls.forEach(c => { const v = c.v.clone().applyMatrix4(root.matrixWorld).project(vcam); cx.fillText(c.el.textContent, (v.x + 1) / 2 * Wv, (1 - v.y) / 2 * Hv); });
+    cx.textAlign = 'left';
+  };
+  const label = (p, alpha, slide, inside) => {
+    if (alpha <= 0) return;
+    const S = Hv / 1080, d = dotOf(p), v = d.position.clone().applyMatrix4(root.matrixWorld).project(vcam);
+    const px = (v.x + 1) / 2 * Wv, py = (1 - v.y) / 2 * Hv;
+    const ex = EX[p[0]] && EX[p[0]].title ? EX[p[0]] : null;
+    const l1 = p[0], l2 = p[3] + (p[4] ? '  ·  dye' : '') + (/^Fluorescent/.test(p[0]) ? '  ·  glows' : '') + (inside ? '  ·  adds nothing new' : '');
+    const l3 = ex && !opt.full ? `${ex.title}${ex.artist ? ', ' + ex.artist : ''}` : '';
+    cx.font = `600 ${Math.round(40 * S)}px Figtree, Arial, sans-serif`; const w1 = cx.measureText(l1).width;
+    cx.font = `${Math.round(23 * S)}px "IBM Plex Mono", monospace`; const w2 = cx.measureText(l2).width;
+    cx.font = `italic ${Math.round(22 * S)}px Figtree, Arial, sans-serif`; let w3 = l3 ? cx.measureText(l3).width : 0;
+    const pad = 22 * S, sw = 46 * S, bw = Math.min(Wv * 0.42, Math.max(w1, w2, w3) + sw + pad * 3), bh = (l3 ? 132 : 100) * S;
+    let bx = px + 70 * S, by = py - bh - 50 * S;
+    if (bx + bw > Wv - 40 * S) bx = px - 70 * S - bw;
+    if (by < 150 * S) by = py + 50 * S;
+    if (by + bh > Hv - 200 * S) by = Hv - 200 * S - bh;
+    if (opt.full && exBox && bx < exBox[2] && bx + bw > exBox[0] && by < exBox[3] && by + bh > exBox[1]) by = Math.min(Hv - 200 * S - bh, exBox[3] + 24 * S);
+    bx += slide * 40 * S;
+    cx.globalAlpha = alpha;
+    cx.strokeStyle = 'rgba(20,20,20,.8)'; cx.lineWidth = 2.5 * S; cx.beginPath(); cx.moveTo(px, py);
+    const ax = bx < px ? bx + bw : bx, ay = by + bh / 2; cx.lineTo(ax, ay); cx.stroke();
+    cx.beginPath(); cx.arc(px, py, 15 * S, 0, 2 * Math.PI); cx.stroke();
+    cx.fillStyle = 'rgba(24,24,27,.9)'; roundRect(cx, bx, by, bw, bh, 14 * S); cx.fill();
+    cx.fillStyle = p[1]; roundRect(cx, bx + pad, by + pad, sw, sw, 8 * S); cx.fill(); cx.strokeStyle = 'rgba(255,255,255,.25)'; cx.lineWidth = 1.5 * S; cx.stroke();
+    const tx = bx + pad * 2 + sw;
+    cx.fillStyle = '#ece9e2'; cx.font = `600 ${Math.round(40 * S)}px Figtree, Arial, sans-serif`; cx.fillText(l1, tx, by + pad + 34 * S);
+    cx.fillStyle = '#e3b23c'; cx.font = `${Math.round(23 * S)}px "IBM Plex Mono", monospace`; cx.fillText(l2, tx, by + pad + 68 * S);
+    if (l3) { cx.fillStyle = '#b8b4ac'; cx.font = `italic ${Math.round(22 * S)}px Figtree, Arial, sans-serif`; let t = l3; while (cx.measureText(t).width > bw - (tx - bx) - pad && t.length > 4) t = t.slice(0, -2); if (t !== l3) t = t.trimEnd() + '…'; cx.fillText(t, tx, by + pad + 100 * S); }
+    cx.globalAlpha = 1;
+  };
+  // "Seen in" panel, top right
+  let exBox = null;
+  const wrap = (text, font, maxW, maxLines) => {
+    cx.font = font; const words = String(text).split(/\s+/), lines = []; let cur = '';
+    for (const w of words) { const t = cur ? cur + ' ' + w : w; if (cx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }
+    if (cur) lines.push(cur);
+    if (lines.length > maxLines) { lines.length = maxLines; let l = lines[maxLines - 1]; while (cx.measureText(l + '\u2026').width > maxW && l.length > 3) l = l.slice(0, -1); lines[maxLines - 1] = l.trimEnd() + '\u2026'; }
+    return lines;
+  };
+  const exPanel = (p, alpha, slide) => {
+    const e = EX[p[0]] && EX[p[0]].title ? EX[p[0]] : null, S = Hv / 1080;
+    const w = 620 * S, pad = 28 * S, x = Wv - 56 * S - w + slide * 40 * S, y = 56 * S;
+    const im = vImgs[p[0]] || null;
+    let ih = 0, iw = 0;
+    if (im && e) { const maxW = w - 2 * pad, maxH = 330 * S, r = Math.min(maxW / im.naturalWidth, maxH / im.naturalHeight); iw = im.naturalWidth * r; ih = im.naturalHeight * r; }
+    const capH = ih ? 30 * S : 0;
+    const fT = `${Math.round(40 * S)}px "Young Serif", Georgia, serif`, fB = `500 ${Math.round(24 * S)}px Figtree, Arial, sans-serif`, fW = `${Math.round(21 * S)}px Figtree, Arial, sans-serif`, fN = `italic ${Math.round(22 * S)}px Figtree, Arial, sans-serif`;
+    let lines;
+    if (e) {
+      const tl = wrap(e.title, fT, w - 2 * pad, 3), by = [e.artist, e.date].filter(Boolean).join(', '), wl = e.where ? wrap(e.where, fW, w - 2 * pad, 2) : [], nl = e.note ? wrap(e.note.charAt(0).toUpperCase() + e.note.slice(1), fN, w - 2 * pad, 2) : [];
+      lines = [['SEEN IN', `600 ${Math.round(17 * S)}px Figtree, Arial, sans-serif`, '#e3b23c', 30], ...tl.map(t => [t, fT, '#ece9e2', 50]), ...(by ? [[by, fB, '#ece9e2', 36]] : []), ...wl.map(t => [t, fW, '#a29e96', 29]), ...nl.map((t, i) => [t, fN, '#c9c4ba', i ? 29 : 40])];
+    } else lines = [['SEEN IN', `600 ${Math.round(17 * S)}px Figtree, Arial, sans-serif`, '#e3b23c', 30], ['No well-documented painting found yet', fN, '#a29e96', 36]];
+    const h = pad * 2 + (ih ? ih + capH + 14 * S : 0) + lines.reduce((a, l) => a + l[3] * S, 0) - 8 * S;
+    if (alpha > 0.5 || !exBox) exBox = [x - 10 * S, y - 10 * S, x + w + 10 * S, y + h + 10 * S];
+    if (alpha <= 0) return;
+    cx.globalAlpha = alpha;
+    cx.fillStyle = 'rgba(24,24,27,.9)'; roundRect(cx, x, y, w, h, 14 * S); cx.fill();
+    cx.fillStyle = p[1]; cx.fillRect(x, y + 14 * S, 6 * S, h - 28 * S);
+    let yy = y + pad; cx.textBaseline = 'top';
+    if (ih) {
+      cx.drawImage(im, x + pad, yy, iw, ih); yy += ih + 6 * S;
+      const cr = imgFor(p[0]); cx.font = `${Math.round(15 * S)}px Figtree, Arial, sans-serif`; cx.fillStyle = '#8f8b84';
+      let t = cr && cr.credit ? cr.credit : ''; while (t && cx.measureText(t).width > w - 2 * pad && t.length > 4) t = t.slice(0, -2); if (cr && cr.credit && t !== cr.credit) t = t.trimEnd() + '\u2026';
+      cx.fillText(t, x + pad, yy); yy += capH - 6 * S + 14 * S;
+    }
+    for (const [t, f, c, lh] of lines) { cx.font = f; cx.fillStyle = c; cx.fillText(t, x + pad, yy); yy += lh * S; }
+    cx.textBaseline = 'alphabetic'; cx.globalAlpha = 1;
+  };
+  let cancelled = false;
+  try {
+    for (let f = 0; f < frames; f++) {
+      if (videoCancel) { cancelled = true; break; }
+      const t = f / fps;
+      let phase, k, u;
+      if (t < INTRO) { phase = 'intro'; k = 0; u = t / INTRO; }
+      else if (t < INTRO + (n - 1) * D) { phase = 'beat'; const q = (t - INTRO) / D; k = 1 + Math.floor(q); u = q - Math.floor(q); }
+      else { phase = 'outro'; k = n - 1; u = (t - INTRO - (n - 1) * D) / OUTRO; }
+      // camera
+      if (phase === 'intro') { root.rotation.y = steps[0].yaw - 0.5 + 0.5 * ease(u); root.rotation.x = steps[0].pitch; }
+      else if (phase === 'beat') { const a = ease(u / PH.turn); root.rotation.y = steps[k - 1].yaw + (steps[k].yaw - steps[k - 1].yaw) * a; root.rotation.x = steps[k - 1].pitch + (steps[k].pitch - steps[k - 1].pitch) * a; }
+      else { const a = ease(u); root.rotation.y = steps[n - 1].yaw + a * 2 * Math.PI; root.rotation.x = steps[n - 1].pitch + (0.38 - steps[n - 1].pitch) * ease(u * 3); }
+      // dots
+      const shown = phase === 'beat' ? k : phase === 'intro' ? 0 : n - 1;
+      SEQ.forEach((p, i) => { const d = dotOf(p); d.visible = i < shown || (i === shown && (phase !== 'beat' || u >= PH.pop)) || (phase === 'intro' && i === 0 && u >= 0.15); d.scale.setScalar(1.25); d.material.opacity = 1; d.material.depthTest = true; });
+      if (phase === 'beat') { const d = dotOf(steps[k].p); d.scale.setScalar(1.25 * Math.max(0.001, easeBack((u - PH.pop) / PH.popDur)) * (1 + 0.5 * (1 - ease((u - PH.pop - PH.popDur) / PH.growDur)))); d.material.depthTest = !steps[k].inside; d.renderOrder = steps[k].inside ? 5 : 0; }
+      if (phase === 'intro') { const d = dotOf(steps[0].p); d.scale.setScalar(1.6 * Math.max(0.001, easeBack((u - 0.15) / 0.2))); }
+      // hull
+      if (phase === 'beat') {
+        const base = SEQ.slice(0, k).map(p => p.log), g = ease((u - PH.grow) / PH.growDur);
+        const cen = [0, 1, 2].map(m => base.reduce((s2, q) => s2 + q[m], 0) / base.length);
+        const q = cen.map((c, m) => c + (steps[k].p.log[m] - c) * g);
+        if (g <= 0) setHull(base, steps[k - 1].F, 'k' + (k - 1));
+        else if (g >= 1) setHull([...base, steps[k].p.log], steps[k].F, 'k' + k);
+        else { const L = [...base, q]; setHull(L, hull3(L), 'm' + k + ':' + g.toFixed(4)); }
+      } else if (phase === 'outro') setHull(SEQ.map(p => p.log), steps[n - 1].F, 'k' + (n - 1));
+      else setHull([steps[0].p.log], null, 'k0');
+      // draw
+      dots.forEach(d => d.userData.ring.visible = false);
+      vRenderer.render(scene, vcam);
+      cx.fillStyle = '#808080'; cx.fillRect(0, 0, Wv, Hv);
+      cx.drawImage(vRenderer.domElement, 0, 0);
+      hud(k, u, phase); exBox = null;
+      if (phase === 'intro') { label(steps[0].p, ease((u - 0.3) / 0.15), 1 - ease((u - 0.3) / 0.15), false); if (opt.full) exPanel(steps[0].p, ease((u - 0.55) / 0.12), 1 - ease((u - 0.55) / 0.12)); }
+      else if (phase === 'beat') {
+        if (opt.full) { exPanel(steps[k - 1].p, 1 - ease(u / PH.fade), 0); exPanel(steps[k].p, ease((u - PH.ex) / PH.exDur), 1 - ease((u - PH.ex) / PH.exDur)); }
+        label(steps[k - 1].p, 1 - ease(u / PH.fade), 0, steps[k - 1].inside);
+        label(steps[k].p, ease((u - PH.lab) / PH.labDur), 1 - ease((u - PH.lab) / PH.labDur), steps[k].inside);
+      } else {
+        label(steps[n - 1].p, 1 - ease(u / 0.06), 0, false); if (opt.full) exPanel(steps[n - 1].p, 1 - ease(u / 0.06), 0);
+        const S = Hv / 1080, a = ease((u - 0.12) / 0.15);
+        cx.globalAlpha = a; cx.fillStyle = '#141414'; cx.textAlign = 'right'; cx.font = `${Math.round(44 * S)}px "Young Serif", Georgia, serif`;
+        cx.fillText(`${n} pigments and dyes`, Wv - 64 * S, Hv - 138 * S);
+        cx.font = `500 ${Math.round(26 * S)}px Figtree, Arial, sans-serif`; cx.fillText(`can mix ${(steps[n - 1].perc * 100).toFixed(0)}% of the colours a screen can show`, Wv - 64 * S, Hv - 96 * S);
+        cx.textAlign = 'left'; cx.globalAlpha = 1;
+      }
+      if (encoder) {
+        if (encErr) throw encErr;
+        const vf = new VideoFrame(comp, { timestamp: Math.round(f * 1e6 / fps), duration: Math.round(1e6 / fps) });
+        encoder.encode(vf, { keyFrame: f % (fps * 2) === 0 }); vf.close();
+        while (encoder.encodeQueueSize > 6) await new Promise(r => setTimeout(r, 4));
+        if (f % 3 === 0) { onProgress(f / frames); await new Promise(r => setTimeout(r, 0)); }
+      } else {
+        onProgress(f / frames);
+        await new Promise(r => setTimeout(r, 1000 / fps));
+      }
+    }
+    if (cancelled) { if (encoder) { try { encoder.close(); } catch (e) { } } if (rec) rec.stop(); return null; }
+    if (encoder) { await encoder.flush(); if (encErr) throw encErr; muxer.finalize(); return { blob: new Blob([muxer.target.buffer], { type: 'video/mp4' }), ext: 'mp4', secs: total }; }
+    await new Promise(r => { rec.onstop = r; rec.stop(); });
+    const mt = rec.mimeType; return { blob: new Blob(chunks, { type: mt }), ext: mt.includes('mp4') ? 'mp4' : 'webm', secs: total };
+  } finally {
+    disposeGroup(vh);
+    dots.forEach(d => { d.scale.setScalar(1); d.material.depthTest = true; d.renderOrder = 0; });
+    root.rotation.x = saved.rx; root.rotation.y = saved.ry;
+    if (hullGroup) hullGroup.visible = true;
+    applyVisibility(); setBrush(brush); draw();
+  }
+}
+// dialog
+let lastVideo = null;
+$('mkvideo').addEventListener('click', () => { stopPlay(); $('vstatus').textContent = ''; $('vbar').value = 0; $('vsave').hidden = !lastVideo; $('vdlg').showModal(); });
+$('vclose').addEventListener('click', () => { if (videoBusy) videoCancel = true; else $('vdlg').close(); });
+$('vgo').addEventListener('click', async () => {
+  if (videoBusy) return;
+  videoBusy = true; videoCancel = false; $('vgo').disabled = true; $('vsave').hidden = true; $('vclose').textContent = 'Cancel';
+  const opt = { h: +$('vsize').value, beat: +$('vpace').value || 1, full: $('vpace').value === 'full' };
+  const t0 = performance.now();
+  try {
+    const res = await renderVideo(opt, fr => { $('vbar').value = fr; const el = (performance.now() - t0) / 1000; $('vstatus').textContent = `Rendering… ${(fr * 100).toFixed(0)}%` + (fr > 0.03 ? `, about ${Math.max(1, Math.round(el / fr * (1 - fr) / 60 * 10) / 10)} min left` : ''); });
+    if (res) { lastVideo = res; $('vbar').value = 1; $('vstatus').textContent = `Done: ${Math.round(res.secs)} s of video, ${(res.blob.size / 1048576).toFixed(0)} MB.`; $('vsave').hidden = false; }
+    else $('vstatus').textContent = 'Cancelled.';
+  } catch (e) { $('vstatus').textContent = 'The video could not be made: ' + (e && e.message ? e.message : e); }
+  finally { videoBusy = false; $('vgo').disabled = false; $('vclose').textContent = 'Close'; }
+});
+$('vsave').addEventListener('click', async () => {
+  if (!lastVideo) return; const name = `painters-gamut.${lastVideo.ext}`;
+  if (dl) { try { await dl.save({ filename: name, data: lastVideo.blob }); return; } catch (e) { if (e && (e.code === 'declined' || e.code === 'rate_limited')) return; if (e && e.code === 'too_large') { $('vstatus').textContent = 'That file is too large to save here; try 720p.'; return; } } }
+  try { const a = document.createElement('a'); a.href = URL.createObjectURL(lastVideo.blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); } catch (e) { }
+});
+window.__renderVideo = renderVideo;
+
+// ---------- painting ----------
+const pc = $('paint'), W = pc.width, H = pc.height, ctx = pc.getContext('2d');
+const img = ctx.createImageData(W, H), buf = new Float32Array(W * H * 3);
+const L2S = new Uint8ClampedArray(4097); for (let i = 0; i <= 4096; i++) L2S[i] = Math.round(l2s(i / 4096) * 255);
+const GROUNDS = { gesso: '#efebe2', lime: '#cdbfa6', ochre: '#b98a4a', black: '#2a2a2c' };
+function fillGround() {
+  const g = toLog(hex2(GROUNDS[$('ground').value]));
+  for (let i = 0; i < W * H; i++) { buf[3 * i] = g[0]; buf[3 * i + 1] = g[1]; buf[3 * i + 2] = g[2]; }
+  blit(0, 0, W, H);
+}
+function blit(x0, y0, w, h) {
+  const d = img.data;
+  for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) {
+    const i = y * W + x, o = 4 * i;
+    d[o] = L2S[(Math.exp(buf[3 * i]) * 4096 + 0.5) | 0]; d[o + 1] = L2S[(Math.exp(buf[3 * i + 1]) * 4096 + 0.5) | 0]; d[o + 2] = L2S[(Math.exp(buf[3 * i + 2]) * 4096 + 0.5) | 0]; d[o + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0, x0, y0, w, h);
+}
+let brush = null; // {name, date, log, srgb, pig}
+function dab(cx, cy, r, a) {
+  const x0 = Math.max(0, Math.floor(cx - r)), x1 = Math.min(W - 1, Math.ceil(cx + r)), y0 = Math.max(0, Math.floor(cy - r)), y1 = Math.min(H - 1, Math.ceil(cy + r));
+  const q = brush.log, inner = r * 0.5;
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const d = Math.hypot(x - cx, y - cy); if (d > r) continue;
+    let f = d <= inner ? 1 : 1 - (d - inner) / (r - inner); f = f * f * (3 - 2 * f);
+    const w = a * f, i = 3 * (y * W + x);
+    buf[i] += (q[0] - buf[i]) * w; buf[i + 1] += (q[1] - buf[i + 1]) * w; buf[i + 2] += (q[2] - buf[i + 2]) * w;
+  }
+  if (x1 >= x0 && y1 >= y0) blit(x0, y0, x1 - x0 + 1, y1 - y0 + 1);
+}
+const undo = [];
+let painting = null;
+const toCanvas = e => { const r = pc.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; };
+function pickAt(x, y) {
+  const i = 3 * (Math.min(H - 1, Math.max(0, y | 0)) * W + Math.min(W - 1, Math.max(0, x | 0)));
+  setBrush({ name: 'Mixed colour', date: 'picked from the canvas', log: [buf[i], buf[i + 1], buf[i + 2]] });
+}
+pc.addEventListener('pointerdown', e => {
+  pc.setPointerCapture(e.pointerId);
+  const [x, y] = toCanvas(e);
+  if ($('pick').getAttribute('aria-pressed') === 'true' || e.altKey) { pickAt(x, y); $('pick').setAttribute('aria-pressed', 'false'); return; }
+  if (!brush) return;
+  undo.push(buf.slice()); if (undo.length > 6) undo.shift();
+  painting = { x, y }; const r = +$('size').value / 2, pr = e.pointerType === 'pen' ? Math.max(0.15, e.pressure) : 1;
+  dab(x, y, r, (+$('load').value / 100) * 0.4 * pr);
+});
+pc.addEventListener('pointermove', e => {
+  if (!painting) return;
+  const [x, y] = toCanvas(e), r = +$('size').value / 2, pr = e.pointerType === 'pen' ? Math.max(0.15, e.pressure) : 1;
+  const a = (+$('load').value / 100) * 0.4 * pr, step = Math.max(1, r * 0.22), dx = x - painting.x, dy = y - painting.y, L = Math.hypot(dx, dy);
+  if (L < step) return;
+  const n = Math.floor(L / step);
+  for (let k = 1; k <= n; k++) dab(painting.x + dx * k / n, painting.y + dy * k / n, r, a);
+  painting = { x, y };
+});
+const endStroke = () => { painting = null; };
+pc.addEventListener('pointerup', endStroke); pc.addEventListener('pointercancel', endStroke);
+$('undo').addEventListener('click', () => { const b = undo.pop(); if (b) { buf.set(b); blit(0, 0, W, H); } });
+$('clear').addEventListener('click', () => { undo.push(buf.slice()); if (undo.length > 6) undo.shift(); fillGround(); });
+$('ground').addEventListener('change', () => { undo.push(buf.slice()); if (undo.length > 6) undo.shift(); fillGround(); });
+$('pick').addEventListener('click', e => { const b = e.currentTarget; b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); });
+function setBrush(b) {
+  b.srgb = fromLog(b.log); brush = b;
+  const ex = b.pig ? exLine(b.pig[0]) : '', im = b.pig ? imgFor(b.pig[0]) : null;
+  const thumb = im ? `<figure class="exthumb">${im.page ? `<a href="${esc(im.page)}" target="_blank" rel="noopener">` : ''}<img src="${esc(im.src)}" alt="">${im.page ? '</a>' : ''}<figcaption>${esc(im.credit || '')}</figcaption></figure>` : '';
+  const add = b.pig && EX[b.pig[0]] && EX[b.pig[0]].title ? `<label class="addimg">${im ? 'Replace image' : 'Add an image'}<input type="file" accept="image/*" data-pig="${esc(b.pig[0])}"></label>` : '';
+  $('brushline').innerHTML = `<span class="brushchip" style="background:${css(b.srgb)}"></span><span><span class="nm">${b.name}</span> <span class="dt">${b.date}</span></span>${ex ? `<div class="example">${thumb}<div>${ex} ${add}</div></div>` : ''}`;
+  brushMark.position.copy(pos(b.srgb)); brushMark.visible = true;
+  document.querySelectorAll('.sw').forEach(s => s.setAttribute('aria-pressed', String(b.pig && s.dataset.i == PIG.indexOf(b.pig))));
+  draw();
+}
+function renderPalette() {
+  const E = curEra, av = E ? E.av : [];
+  $('palette').innerHTML = av.map(p => `<button type="button" class="sw${p[2] === E.y && E.y > -40000 ? ' new' : ''}" data-i="${PIG.indexOf(p)}" aria-pressed="false" title="${esc(p[0] + ', ' + p[3] + (EX[p[0]] && EX[p[0]].title ? ' — seen in ' + EX[p[0]].title : ''))}"><i style="background:${p[1]}"></i><span>${p[0]}</span><small>${p[3]}${p[4] ? ' · dye' : ''}</small></button>`).join('');
+  if (!brush || (brush.pig && brush.pig[2] > curYear)) { const pick = av[av.length - 1]; if (pick) setBrush({ name: pick[0], date: pick[3], log: pick.log, pig: pick }); }
+  else setBrush(brush);
+}
+$('brushline').addEventListener('change', e => {
+  const inp = e.target.closest('input[type=file][data-pig]'); if (!inp || !inp.files[0]) return;
+  const f = inp.files[0], name = inp.dataset.pig;
+  USERIMG[name] = { src: URL.createObjectURL(f), credit: 'Image added by you: ' + f.name, page: null };
+  setBrush(brush);
+});
+$('palette').addEventListener('click', e => { const b = e.target.closest('.sw'); if (!b) return; const p = PIG[+b.dataset.i]; setBrush({ name: p[0], date: p[3], log: p.log, pig: p }); });
+// save
+let dl = null;
+(async () => { try { dl = window.claude?.use ? await window.claude.use('downloads') : null; } catch (e) { dl = null; } })();
+$('save').addEventListener('click', async () => {
+  const blob = await new Promise(r => pc.toBlob(r, 'image/png')), name = `painting-${fmtY(curYear).replace(/[ ,]/g, '')}.png`;
+  if (dl) { try { await dl.save({ filename: name, data: blob }); return; } catch (e) { if (e && (e.code === 'declined' || e.code === 'rate_limited')) return; } }
+  try { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); } catch (e) { }
+});
+
+// ---------- start ----------
+fillGround();
+size3d();
+setT(0);
+requestAnimationFrame(tick);
+})();
+</script>
+
+</body></html>

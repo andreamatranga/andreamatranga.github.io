@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pendolarismo ISTAT 2011</title>
+<meta name="claude:search" content="Interactive explorer for the ISTAT 2011 and 2021 commuting matrices between Italian comuni. Click a comune on the map to see where its residents commute and where its workers come from, with transport mode and travel time, or switch to an analysis view that colours every comune by indicators such as extra road lanes needed if everyone drove, parking space as a share of land, public-transport share and inbound/outbound ratio. A choropleth origin-destination flow viewer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16191c);--panel:light-dark(#d5dbe0,#22272c);--ink:light-dark(#0b0d0f,#eef1f3);--mute:light-dark(#4b5560,#9aa5af);--line:light-dark(#b9c2ca,#39414a);--acc:#e8251a;--map:light-dark(#eef1f3,#1c2024);--empty:light-dark(#e3e7ea,#262b30)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;margin:0;line-height:1.1}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.scroll{overflow-x:auto}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--ink);color:var(--bg);padding:14px 20px;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
+header h1{font-size:clamp(22px,3vw,32px)}
+header p{margin:2px 0 0;font-size:13px;opacity:.75}
+.load{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.btn{background:var(--acc);color:#fff;border:0;border-radius:6px;padding:10px 16px;min-height:44px;font-weight:600;cursor:pointer}
+.btn.ghost{background:transparent;color:inherit;border:1px solid currentColor}
+#status{font-size:13px;opacity:.85;max-width:420px}
+.prog{height:4px;background:var(--line);width:180px;border-radius:2px;overflow:hidden;display:none}
+.prog i{display:block;height:100%;width:0;background:var(--acc)}
+</style>
+<header>
+  <div>
+    <h1>Pendolarismo tra comuni, ISTAT</h1>
+    <p>Chi si sposta ogni giorno per studio o lavoro, da dove e verso dove · di <a href="https://www.andreamatranga.net" style="color:inherit">Andrea Matranga</a></p>
+  </div>
+  <div class="load">
+    <div class="prog" id="prog"><i></i></div>
+    <span id="status">Carico…</span>
+
+  </div>
+</header>
+
+<style>
+.controls{background:var(--panel);padding:10px 20px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:end}
+.controls label{display:flex;flex-direction:column;font-size:12px;color:var(--mute);gap:2px}
+.controls select,.controls input[type=search]{min-height:40px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);font-size:15px}
+.seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--bg)}
+.seg button{border:0;background:none;padding:8px 12px;min-height:40px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.controls select:disabled{opacity:.45}
+.chk{flex-direction:row!important;align-items:center;gap:6px!important;font-size:14px!important;color:var(--ink)!important;min-height:40px}
+#q{width:220px}
+</style>
+<div class="controls">
+  <label>Censimento<div class="seg" id="ed"><button data-v="2021" aria-pressed="true">2021</button><button data-v="2011" aria-pressed="false">2011</button></div></label>
+  <label>Vista<div class="seg" id="view"><button data-v="flow" aria-pressed="true">Flussi</button><button data-v="an" aria-pressed="false">Analisi</button></div></label>
+  <label id="indl" hidden>Indicatore<select id="ind"></select></label>
+  <label>Comune<input type="search" id="q" list="comlist" placeholder="Cerca un comune" autocomplete="off"></label>
+  <datalist id="comlist"></datalist>
+  <label>Direzione<div class="seg" id="dir"><button data-v="out" aria-pressed="true">Da qui verso…</button><button data-v="in" aria-pressed="false">Verso qui da…</button></div></label>
+  <label>Motivo<select id="mot"><option value="0">Studio e lavoro</option><option value="2">Lavoro</option><option value="1">Studio</option></select></label>
+  <label>Sesso<select id="sex"><option value="0">Tutti</option><option value="1">Maschi</option><option value="2">Femmine</option></select></label>
+  <label>Mezzo<select id="mz"></select></label>
+  <label>Durata<select id="tm"><option value="0">Tutte</option><option value="1">Fino a 15 min</option><option value="2">16–30 min</option><option value="3">31–60 min</option><option value="4">Oltre 60 min</option></select></label>
+  <label>Partenza<select id="or"><option value="0">Tutte</option><option value="1">Prima delle 7:15</option><option value="2">7:15–8:14</option><option value="3">8:15–9:14</option><option value="4">Dopo le 9:14</option></select></label>
+  <label>Colore della mappa<select id="metric"></select></label>
+  <label class="chk"><input type="checkbox" id="intra" checked> Includi chi resta nel comune</label>
+</div>
+
+<style>
+main{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:start}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.mapwrap{position:sticky;top:0;height:min(100vh,920px);background:var(--map);min-height:480px;touch-action:none;overflow:hidden}
+@media(max-width:900px){.mapwrap{position:relative;height:72vh}}
+#map{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
+#map.drag{cursor:grabbing}
+.zoom{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:6px}
+.zoom button{width:44px;height:44px;border-radius:6px;border:1px solid var(--line);background:var(--bg);font-size:20px;cursor:pointer}
+#tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);padding:6px 9px;border-radius:5px;font-size:13px;display:none;white-space:nowrap;z-index:3}
+.legend{position:absolute;left:12px;bottom:12px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-size:12px;width:min(300px,calc(100% - 24px))}
+.legend .ramp{height:12px;border-radius:2px;margin:4px 0 2px}
+.legend{width:min(360px,calc(100% - 24px))!important}
+.legend .ends{display:flex;justify-content:space-between;color:var(--mute)}
+.intro{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;z-index:2}
+.intro div{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:20px 22px;max-width:520px;box-shadow:0 8px 30px #0002}
+.intro h2{font-size:22px;margin-bottom:8px}
+.intro ol{padding-left:20px;margin:8px 0}
+.intro a{color:var(--acc);font-weight:600}
+.intro[hidden]{display:none}
+.intro.drop div{outline:3px dashed var(--acc)}
+</style>
+<main>
+  <div class="mapwrap" id="mapwrap">
+    <canvas id="map" aria-label="Mappa dei comuni italiani"></canvas>
+    <div class="zoom"><button id="zin" aria-label="Ingrandisci">+</button><button id="zout" aria-label="Riduci">−</button><button id="zreset" aria-label="Vista intera" style="font-size:14px">⤢</button></div>
+    <div class="legend" id="legend" hidden><div id="legtitle"></div><div class="ramp" id="legramp"></div><div class="ends" id="legends"><span id="legmin"></span><span id="legmax"></span></div></div>
+    <div id="tip"></div>
+    <div class="intro" id="intro" hidden><div>
+      <h2>Carico la matrice 2011…</h2>
+      <p style="margin:0">Circa 10 MB, una volta sola per sessione: 4,9 milioni di righe con mezzo, durata, orario e sesso.</p>
+    </div></div>
+  </div>
+
+<style>
+aside{padding:18px 20px 28px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:22px}
+@media(max-width:900px){aside{border-left:0;border-top:1px solid var(--line)}}
+aside h2{font-size:clamp(24px,3vw,34px)}
+.sub{color:var(--mute);font-size:13px;margin-top:4px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.kpi{background:var(--panel);border-radius:8px;padding:10px 12px}
+.kpi b{display:block;font:700 24px/1.1 "Inter Tight",sans-serif}
+.kpi span{font-size:12px;color:var(--mute)}
+aside h3{font-size:17px;margin-bottom:8px}
+.note{font-size:12px;color:var(--mute);margin-top:6px}
+.bars{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) 4.2em;gap:4px 8px;align-items:center;font-size:13px}
+.bars .t{height:14px;background:var(--empty);border-radius:2px;overflow:hidden;display:flex;gap:2px}
+.bars .t i{display:block;height:100%;background:#257de0;border-radius:0 3px 3px 0}
+.bars .r{text-align:right;font-variant-numeric:tabular-nums}
+.stk i:last-child{border-radius:0 3px 3px 0}
+.stk i{border-radius:0!important}
+.keys{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mute);margin-bottom:6px}
+.keys i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{text-align:left;font-weight:600;color:var(--mute);border-bottom:1px solid var(--line);padding:4px 6px}
+td{padding:5px 6px;border-bottom:1px solid var(--line)}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--panel)}
+tr.sel{background:var(--panel);box-shadow:inset 3px 0 var(--acc)}
+.pair{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--panel);border-radius:8px;padding:8px 10px;font-size:14px}
+.pair button{border:1px solid var(--line);background:var(--bg);border-radius:5px;padding:4px 10px;min-height:36px;cursor:pointer}
+.carin{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 10px;margin-bottom:10px}
+.carin label{display:flex;flex-direction:column;font-size:12px;color:var(--mute);gap:2px}
+.carin select,.carin input{min-height:40px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);font-size:16px}
+.kpi.big b{color:var(--acc)}
+details{font-size:13px}
+details pre{font-size:11px;background:var(--panel);padding:8px;border-radius:6px;overflow-x:auto}
+</style>
+  <aside id="side">
+    <div>
+      <h2 id="title">Italia</h2>
+      <div class="sub" id="subtitle">Clicca un comune sulla mappa o cercalo per nome</div>
+    </div>
+    <div class="kpis" id="kpis"></div>
+    <div class="pair" id="pair" hidden></div>
+    <p class="note" id="no21" hidden style="font-size:14px">Il censimento 2021 non riporta mezzo di trasporto, durata del viaggio né sesso. Passa al 2011 per vederli.</p>
+    <section class="det"><h3 id="modeh">Con che mezzo</h3><div class="bars" id="modes"></div><div class="note" id="modenote"></div></section>
+    <section class="det"><h3>Quanto dura il viaggio, per mezzo</h3><div class="keys" id="tkeys"></div><div class="bars" id="times"></div><div class="note">Media in minuti stimata dai punti medi delle fasce (oltre 60 min = 75). Mezzo e durata vengono dal questionario in forma completa (record L, stime campionarie).</div></section>
+    <section id="anal" hidden><h3 id="anh"></h3><p class="note" id="annote" style="font-size:14px;margin-top:0"></p><div class="scroll"><table><thead><tr><th>#</th><th>Comune</th><th>Prov.</th><th style="text-align:right" id="anvh">Valore</th><th style="text-align:right">Pendolari</th></tr></thead><tbody id="antop"></tbody></table></div><div class="note">Clicca un comune per vederne i flussi.</div></section>
+    <section id="cars" hidden>
+      <h3 id="carh">Se ci andassero tutti in auto</h3>
+      <div class="carin">
+        <label>Chi conto<select id="cwho"><option value="all">Tutti quelli che attraversano il confine</option><option value="car">Solo chi va già in auto (2011)</option></select></label>
+        <label>Persone per auto<input type="number" id="cocc" min="1" max="5" step="0.05" value="1.2"></label>
+        <label>Auto per corsia all'ora<select id="ccap"><option value="1900">1.900 (autostrada)</option><option value="1400">1.400 (tangenziale, extraurbana)</option><option value="800" selected>800 (strada urbana con semafori)</option><option value="500">500 (strada urbana congestionata)</option></select></label>
+        <label>Finestra di tempo (ore)<input type="number" id="cwin" min="0.25" max="6" step="0.25" value="1"></label>
+        <label>m² per posto auto<input type="number" id="cm2" min="10" max="60" step="1" value="25"></label>
+      </div>
+      <div class="kpis" id="carkpis"></div>
+      <p class="note" id="carnote"></p>
+    </section>
+    <section><h3 id="toph">Principali flussi</h3><div class="scroll"><table><thead><tr><th>Comune</th><th>Prov.</th><th style="text-align:right">Persone</th><th style="text-align:right">%</th></tr></thead><tbody id="top"></tbody></table></div><div class="note">Clicca una riga per vedere solo quella coppia di comuni.</div></section>
+    <p class="note" id="source"></p>
+    <p class="note">A cura di <a href="https://www.andreamatranga.net" style="color:inherit">Andrea Matranga</a> (Università di Torino). Dati ISTAT, confini comunali da geojson-italy.</p>
+    <details id="diag"><summary>Dettagli tecnici sul file letto</summary><div id="diagbody">Nessun file.</div></details>
+  </aside>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js"></script>
+<script src="parser.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => Math.round(n).toLocaleString('it-IT');
+const pct = x => (x * 100).toLocaleString('it-IT', { maximumFractionDigits: x < 0.01 ? 2 : 1 }) + '%';
+
+const MODES = ['', 'Treno', 'Tram', 'Metropolitana', 'Autobus urbano, filobus', 'Corriera, bus extraurbano', 'Bus aziendale o scolastico', 'Auto (conducente)', 'Auto (passeggero)', 'Moto, scooter', 'Bicicletta', 'Altro mezzo', 'A piedi'];
+const MODE_GROUPS = [['0','Tutti i mezzi',null],['g:pub','Mezzi pubblici',[1,2,3,4,5]],['g:auto','Auto (conducente o passeggero)',[7,8]],['g:soft','A piedi o in bici',[12,10]]];
+const TBANDS = ['Fino a 15 min', '16–30 min', '31–60 min', 'Oltre 60 min'];
+const TMID = [0, 8, 23, 45.5, 75];
+const TCOL = ['#9dc8f7', '#519ced', '#2370cd', '#0e3d7e'];
+const ABROAD = 0xFFFF;
+
+$('mz').innerHTML = MODE_GROUPS.map(([v, l]) => `<option value="${v}">${l}</option>`).join('') + MODES.slice(1).map((m, i) => `<option value="${i + 1}">${m}</option>`).join('');
+$('tkeys').innerHTML = TBANDS.map((t, i) => `<span><i style="background:${TCOL[i]}"></i>${t}</span>`).join('');
+
+let G = null, NGEO = 0, coms = [], codeIndex = new Map(), paths = [], bbox = [];
+let P = null, hasS = false, byO = null, byD = null;
+let sel = -1, pairSel = -1, dir = 'out', values = null, hover = -1;
+let view = { s: 1, x: 0, y: 0 };
+
+/* ---------- geometry & editions ---------- */
+const ED = { '2021': { id: '2021', geoURL: 'geo2021.json' }, '2011': { id: '2011', geoURL: 'geo2011.json' } };
+let cur = null, hasL = false;
+async function loadGeo(E) {
+  if (E.coms) return;
+  $('status').textContent = 'Carico i confini comunali…';
+  const g = await (await fetch(E.geoURL)).json();
+  E.coms = g.c.map(c => ({ code: +c[0], name: c[1], prov: c[2], reg: c[3], cx: c[4], cy: c[5], rings: c[6], area: c[7] }));
+  E.paths = []; E.bbox = []; E.codeIndex = new Map();
+  E.coms.forEach((c, i) => {
+    E.codeIndex.set(c.code, i);
+    const p = new Path2D(); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (const r of c.rings) { let x = r[0], y = r[1]; p.moveTo(x, y); for (let k = 2; k < r.length; k += 2) { x += r[k]; y += r[k + 1]; p.lineTo(x, y); if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } p.closePath(); }
+    E.paths[i] = p; E.bbox[i] = [x0, y0, x1, y1];
+  });
+  E.NGEO = E.coms.length;
+}
+function use(E) {
+  cur = E; G = E; coms = E.coms; paths = E.paths; bbox = E.bbox; codeIndex = E.codeIndex; NGEO = E.NGEO;
+  P = E.P || null; hasS = !!E.hasS; hasL = !!E.hasL; byO = E.byO; byD = E.byD; lastF = '';
+  [...$('ed').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.v === E.id));
+  $('comlist').innerHTML = coms.map(c => `<option value="${esc(c.name)} (${esc(c.prov)})">`).join('');
+  for (const id of ['sex', 'mz', 'tm', 'or']) { $(id).disabled = !hasL; if (!hasL) $(id).value = $(id).options[0].value; }
+  document.querySelectorAll('.det').forEach(x => x.hidden = !hasL);
+  $('no21').hidden = hasL || !P;
+  fillInd();
+  $('intro').hidden = !!P;
+  $('source').textContent = E.id === '2021'
+    ? 'Fonte: ISTAT, matrici del pendolarismo per lavoro e per studio, Censimento permanente 2021 (dati al 31/12/2021, stimati da campione e archivi amministrativi). Confini comunali 2021.'
+    : 'Fonte: ISTAT, matrice del pendolarismo, 15° Censimento generale 2011. Confini comunali al 9 ottobre 2011.';
+  $('status').textContent = P ? `${E.id}: ${fmt(P.len)} righe${P.fileName ? ' da ' + P.fileName : ''}` : 'Matrice 2011 non ancora caricata';
+  const t = codeIndex.get(1272);
+  sel = -1; pairSel = -1; values = null;
+  if (P) { diag(); if (viewMode === 'an') update(); else select(t !== undefined ? t : -1); } else draw();
+}
+async function fetchProgress(url, label) {
+  const r = await fetch(url); const total = +r.headers.get('Content-Length') || 0;
+  const rd = r.body.getReader(), parts = []; let got = 0;
+  for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; setProg(total ? got / total : null); $('status').textContent = `${label} ${(got / 1e6).toFixed(1)} MB${total ? ' di ' + (total / 1e6).toFixed(1) : ''}`; }
+  const all = new Uint8Array(got); let o = 0; for (const p of parts) { all.set(p, o); o += p.length; }
+  setProg(null); return JSON.parse(new TextDecoder().decode(all));
+}
+async function load2011() {
+  const E = ED['2011'];
+  await loadGeo(E);
+  const j = await fetchProgress('data2011.json', 'Scarico la matrice 2011:');
+  $('status').textContent = 'Decomprimo…'; await tick();
+  const raw = fflate.gunzipSync(Uint8Array.from(atob(j.gz), c => c.charCodeAt(0)));
+  const dv = new DataView(raw.buffer, raw.byteOffset, raw.byteLength);
+  const h = [...Array(7)].map((_, i) => dv.getUint32(i * 4, true));
+  const [n, nc, lc, ld, lm, lk, lv] = h;
+  let q = 28;
+  const p = { len: n, o: new Uint16Array(n), d: new Uint16Array(n), meta: new Uint8Array(n), mz: new Uint8Array(n), tm: new Uint8Array(n), orr: new Uint8Array(n), v: new Float32Array(n),
+    fileName: 'matrix_pendo2011_10112014.txt', names: ['tipo', 'tipores', 'prov', 'com', 'sesso', 'motivo', 'luogo', 'provd', 'comd', 'stato', 'mezzo', 'orario', 'tempo', 'stim', 'n'],
+    stats: { lines: 4876242, S: 0, L: 0, other: 0, bad: 0, unknownCodes: 0 }, extra: [], firstLines: [] };
+  let r = 0;
+  for (let c = 0; c < nc; c++) { const k = dv.getUint32(q + c * 4, true); for (let t = 0; t < k; t++) p.o[r++] = c; }
+  q += lc;
+  let i = 0, x = 0, sh = 0, prev = 0;
+  for (const e = q + ld; q < e; q++) { const b = raw[q]; x += (b & 127) * 2 ** sh; sh += 7; if (b < 128) { const zz = x % 2 ? -(x + 1) / 2 : x / 2; const d = (i > 0 && p.o[i] === p.o[i - 1]) ? prev + zz : zz; p.d[i] = d; prev = d; i++; x = 0; sh = 0; } }
+  for (let k = 0; k < n; k++) { const m = raw[q + k]; p.meta[k] = (m & 1) | (m & 2) | (m & 4 ? 8 : 4); if (m & 1) p.stats.L++; else p.stats.S++; }
+  q += lm;
+  for (let k = 0; k < n; k++) { const c = raw[q + 2 * k] | raw[q + 2 * k + 1] << 8; p.mz[k] = (c / 25) | 0; p.orr[k] = ((c % 25) / 5) | 0; p.tm[k] = c % 5; }
+  q += lk;
+  i = 0; x = 0; sh = 0;
+  for (const e = q + lv; q < e; q++) { const b = raw[q]; x += (b & 127) * 2 ** sh; sh += 7; if (b < 128) { p.v[i++] = x / 100; x = 0; sh = 0; } }
+  E.P = p; E.hasS = true; E.hasL = true; buildIndex(E);
+}
+async function load2021() {
+  const E = ED['2021'];
+  await loadGeo(E);
+  $('status').textContent = 'Carico la matrice 2021…';
+  const b64 = (await (await fetch('data2021.json')).json()).gz; const bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+  const raw = fflate.gunzipSync(bin);
+  const dv = new DataView(raw.buffer, raw.byteOffset, raw.byteLength);
+  const nL = dv.getUint32(0, true), nS = dv.getUint32(4, true), n = nL + nS;
+  const p = { len: n, o: new Uint16Array(n), d: new Uint16Array(n), meta: new Uint8Array(n), mz: new Uint8Array(n), tm: new Uint8Array(n), orr: new Uint8Array(n), v: new Float32Array(n),
+    fileName: 'matrix_pendoLAVORO_2021 + matrix_pendoSTUDIO_2021', names: ['Prov_res', 'Procom_res', 'Prov_lav/stu', 'Procom_lav/stu', 'Pendolari'],
+    stats: { lines: n, S: n, L: 0, other: 0, bad: 0, unknownCodes: 0 }, extra: [], firstLines: [] };
+  for (let i = 0, q = 8; i < n; i++, q += 8) { p.o[i] = dv.getUint16(q, true); p.d[i] = dv.getUint16(q + 2, true); p.v[i] = dv.getUint32(q + 4, true); p.meta[i] = i < nL ? 8 : 4; }
+  E.P = p; E.hasS = true; E.hasL = false; buildIndex(E);
+}
+/* ---------- map ---------- */
+const cv = $('map'), ctx = cv.getContext('2d');
+let W = 0, H = 0, dpr = 1;
+function resize() { const r = cv.getBoundingClientRect(); dpr = window.devicePixelRatio || 1; W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; draw(); }
+function fit() { if (!coms.length) return; const w = 17900, h = 23400; const s = Math.min(W / w, H / h) * 0.95; view = { s, x: (W - w * s) / 2, y: (H - h * s) / 2 }; }
+const probe = document.createElement('i'); probe.style.display = 'none'; document.body.appendChild(probe);
+function css(v) { probe.style.color = `var(${v})`; return getComputedStyle(probe).color; }
+const isDark = () => matchMedia('(prefers-color-scheme: dark)').matches && document.documentElement.dataset.theme !== 'light' || document.documentElement.dataset.theme === 'dark';
+const RAMP_L = ['#cce3fd', '#9dc8f7', '#6aabf1', '#338ced', '#2370cd', '#1757ac', '#0e3d7e'];
+const RAMP_D = ['#1d2a3a', '#173d6b', '#1757ac', '#2370cd', '#338ced', '#6aabf1', '#b6d5f8'];
+function hex(h) { return [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); }
+const PAL = {
+  heat: ['#fff5b8', '#fed976', '#fd9a44', '#ec5a2c', '#c81e3a', '#8e0f55', '#55106a', '#2a0b4f', '#0b0420'],
+  pub: ['#f4fbc0', '#c7e9b4', '#7fcdbb', '#41b6c4', '#1d91c0', '#225ea8', '#0c2c84'],
+  time: ['#e8f066', '#a5db36', '#4ac16d', '#1fa187', '#277f8e', '#3a548c', '#46327e', '#440154'],
+  leave: ['#fcf0c0', '#fcb48a', '#f1735e', '#c8407a', '#8c2981', '#4f127b', '#1c1044'],
+  div: ['#08519c', '#3182bd', '#6baed6', '#c6dbef', '#e6e6e6', '#fcbba1', '#fb6a4a', '#de2d26', '#99000d']
+};
+let curRamp = null;
+function rampAt(t) { const R = curRamp || (isDark() ? RAMP_D : RAMP_L); t = Math.max(0, Math.min(1, t)) * (R.length - 1); const i = Math.min(R.length - 2, Math.floor(t)), f = t - i; const a = hex(R[i]), b = hex(R[i + 1]); return `rgb(${a.map((v, k) => Math.round(v + (b[k] - v) * f)).join(',')})`; }
+let scale = null;
+function draw() {
+  if (!W) return;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  if (!coms.length) return;
+  ctx.setTransform(dpr * view.s, 0, 0, dpr * view.s, dpr * view.x, dpr * view.y);
+  const empty = css('--empty'), line = css('--map');
+  const vx0 = -view.x / view.s, vy0 = -view.y / view.s, vx1 = (W - view.x) / view.s, vy1 = (H - view.y) / view.s;
+  const lw = 0.6 / view.s;
+  ctx.lineWidth = lw; ctx.strokeStyle = line; ctx.lineJoin = 'round';
+  for (let i = 0; i < coms.length; i++) {
+    const b = bbox[i]; if (b[2] < vx0 || b[0] > vx1 || b[3] < vy0 || b[1] > vy1) continue;
+    const v = values ? values[i] : 0;
+    ctx.fillStyle = v > 0 && scale ? rampAt(scale(v)) : empty;
+    ctx.fill(paths[i]);
+    if (view.s > 0.08) ctx.stroke(paths[i]);
+  }
+  const hl = (i, w, c) => { if (i < 0 || i >= coms.length) return; ctx.lineWidth = w / view.s; ctx.strokeStyle = c; ctx.stroke(paths[i]); };
+  hl(hover, 1.5, css('--ink'));
+  if (viewMode !== 'an') { hl(pairSel, 2.5, css('--ink')); hl(sel, 3, '#e8251a'); }
+}
+let raf = 0; const redraw = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw(); }); };
+function pick(mx, my) {
+  if (!coms.length) return -1;
+  const x = (mx - view.x) / view.s, y = (my - view.y) / view.s;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  for (let i = 0; i < coms.length; i++) { const b = bbox[i]; if (x < b[0] || x > b[2] || y < b[1] || y > b[3]) continue; if (ctx.isPointInPath(paths[i], x, y)) return i; }
+  return -1;
+}
+function zoomAt(f, mx, my) { const ns = Math.max(0.01, Math.min(2, view.s * f)); f = ns / view.s; view.x = mx - (mx - view.x) * f; view.y = my - (my - view.y) * f; view.s = ns; redraw(); }
+cv.addEventListener('wheel', e => { e.preventDefault(); const r = cv.getBoundingClientRect(); zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+$('zin').onclick = () => zoomAt(1.6, W / 2, H / 2);
+$('zout').onclick = () => zoomAt(1 / 1.6, W / 2, H / 2);
+$('zreset').onclick = () => { fit(); redraw(); };
+const ptrs = new Map(); let moved = 0, pinch0 = 0;
+cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); moved = 0; if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); } cv.classList.add('drag'); });
+cv.addEventListener('pointermove', e => {
+  const r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+  const p = ptrs.get(e.pointerId);
+  if (p) {
+    if (ptrs.size === 2) { p.x = e.clientX; p.y = e.clientY; const [a, b] = [...ptrs.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch0) zoomAt(d / pinch0, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top); pinch0 = d; moved += 10; return; }
+    const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; moved += Math.abs(dx) + Math.abs(dy);
+    if (moved > 4) { view.x += dx; view.y += dy; redraw(); $('tip').style.display = 'none'; return; }
+  }
+  if (e.pointerType === 'mouse') { const i = pick(mx, my); if (i !== hover) { hover = i; redraw(); } tip(i, mx, my); }
+});
+const up = e => { const r = cv.getBoundingClientRect(); ptrs.delete(e.pointerId); cv.classList.remove('drag'); if (ptrs.size < 2) pinch0 = 0; if (moved <= 4 && e.type === 'pointerup') { const i = pick(e.clientX - r.left, e.clientY - r.top); if (i >= 0) { if (e.shiftKey && sel >= 0 && i !== sel) setPair(i); else select(i); } } };
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+cv.addEventListener('pointerleave', () => { hover = -1; $('tip').style.display = 'none'; redraw(); });
+function tip(i, mx, my) {
+  const t = $('tip');
+  if (i < 0) { t.style.display = 'none'; return; }
+  const c = coms[i]; let s = `<b>${esc(c.name)}</b> (${esc(c.prov)})`;
+  if (values) { const v = values[i]; s += ' · ' + (v > 0 ? fmtMetric(v) : 'nessuno'); }
+  t.innerHTML = s; t.style.display = 'block';
+  const tw = t.offsetWidth; t.style.left = Math.min(mx + 14, W - tw - 6) + 'px'; t.style.top = (my + 14) + 'px';
+}
+
+/* ---------- loading ---------- */
+const setProg = f => { $('prog').style.display = f == null ? 'none' : 'block'; $('prog').firstChild.style.width = ((f || 0) * 100) + '%'; };
+const tick = () => new Promise(r => setTimeout(r, 0));
+async function feedBytes(bytes, parser, label) {
+  const dec = new TextDecoder('latin1'), CH = 4 << 20;
+  for (let i = 0; i < bytes.length; i += CH) {
+    parser.feed(dec.decode(bytes.subarray(i, i + CH), { stream: i + CH < bytes.length }));
+    setProg(i / bytes.length); $('status').textContent = `${label} ${Math.round(i / bytes.length * 100)}% · ${fmt(parser.len)} righe`;
+    await tick();
+  }
+}
+async function readZip(bytes, parser) {
+  let entries = [];
+  fflate.unzipSync(bytes, { filter: f => { entries.push(f); return false; } });
+  const zips = entries.filter(f => /\.zip$/i.test(f.name));
+  const txts = entries.filter(f => /\.(txt|csv|dat)$/i.test(f.name)).sort((a, b) => b.originalSize - a.originalSize);
+  const best = txts[0];
+  if (!best || (zips.length && zips[0].originalSize > best.originalSize)) {
+    if (!zips.length) throw new Error('Nello zip non trovo un file di testo con la matrice.');
+    const z = zips.sort((a, b) => b.originalSize - a.originalSize)[0];
+    $('status').textContent = 'Apro ' + z.name + '…'; await tick();
+    const inner = fflate.unzipSync(bytes, { filter: f => f.name === z.name })[z.name];
+    return readZip(inner, parser);
+  }
+  $('status').textContent = `Decomprimo ${best.name} (${fmt(best.originalSize / 1e6)} MB)…`; await tick();
+  const data = fflate.unzipSync(bytes, { filter: f => f.name === best.name })[best.name];
+  parser.fileName = best.name; parser.zipList = entries.map(e => `${e.name} (${fmt(e.originalSize / 1e3)} kB)`);
+  await feedBytes(data, parser, 'Leggo');
+}
+async function loadFile(file) {
+  try {
+    setProg(0); $('status').textContent = 'Leggo ' + file.name + '…';
+    const buf = new Uint8Array(await file.arrayBuffer());
+    let head = buf;
+    if (buf[0] === 0x50 && buf[1] === 0x4b) { let big = null; fflate.unzipSync(buf, { filter: f => { if (!big || f.originalSize > big.originalSize) big = f; return false; } }); if (big && /2021/.test(big.name)) head = null; }
+    if (head && /Procom_res/i.test(new TextDecoder('latin1').decode(head.subarray(0, 200)))) head = null;
+    if (!head) { setProg(null); $('status').textContent = 'La matrice 2021 è già inclusa: carica quella del 2011.'; return; }
+    const E = ED['2011'];
+    await loadGeo(E);
+    const ci = new Map(); E.coms.length = E.NGEO; E.coms.forEach((c, i) => ci.set(c.code, i));
+    const parser = new MatrixParser(ci);
+    if (buf[0] === 0x50 && buf[1] === 0x4b) await readZip(buf, parser);
+    else { parser.fileName = file.name; await feedBytes(buf, parser, 'Leggo'); }
+    parser.finish();
+    if (!parser.len) throw new Error('Non ho trovato righe con la struttura attesa. Apri "Dettagli tecnici" per vedere le prime righe del file.');
+    for (const code of parser.extra) E.coms.push({ code, name: 'Codice ' + String(code).padStart(6, '0'), prov: '?', reg: '', rings: [] });
+    E.P = parser; E.hasS = false; for (let i = 0; i < parser.len; i++) if (!(parser.meta[i] & 1)) { E.hasS = true; break; }
+    E.hasL = parser.stats.L > 0;
+    buildIndex(E); setProg(null);
+    use(E);
+  } catch (err) {
+    setProg(null); $('status').textContent = 'Errore: ' + err.message; $('diagbody').textContent = String(err.stack || err); $('diag').open = true; console.error(err);
+  }
+}
+function buildIndex(E) {
+  const P = E.P, n = E.coms.length, L = P.len;
+  const mk = arr => { const cnt = new Uint32Array(n + 1); for (let i = 0; i < L; i++) { const k = arr[i]; if (k !== ABROAD) cnt[k + 1]++; } for (let k = 0; k < n; k++) cnt[k + 1] += cnt[k]; const pos = cnt.slice(), idx = new Uint32Array(cnt[n]); for (let i = 0; i < L; i++) { const k = arr[i]; if (k !== ABROAD) idx[pos[k]++] = i; } return { off: cnt, idx }; };
+  E.byO = mk(P.o); E.byD = mk(P.d);
+}
+function diag() {
+  const s = P.stats;
+  $('diagbody').innerHTML = `<p>File: ${esc(P.fileName)}<br>Righe lette: ${fmt(s.lines)} · record S: ${fmt(s.S)} · record L: ${fmt(s.L)} · altre: ${fmt(s.other)} · scartate: ${fmt(s.bad)}<br>Codici comunali senza confine 2011: ${s.unknownCodes}${P.extra.length ? ' (' + esc(P.extra.slice(0, 12).join(', ')) + (P.extra.length > 12 ? '…' : '') + ')' : ''}</p>
+  <p>Campi riconosciuti, nell'ordine delle colonne:<br><code>${esc(P.names.join(' · '))}</code></p>
+  ${cur.id === '2021' ? '' : `<p>Totali dei flussi: ${hasS ? 'dai record S (tutti i questionari); mezzo, durata e orario dai record L' : 'dai record L (nessun record S trovato)'}. Codici dei mezzi come nel Leggimi ISTAT 2011: verificali lì se qualcosa non torna.</p>`}
+  ${P.zipList ? `<p>Contenuto dello zip:<br>${P.zipList.map(esc).join('<br>')}</p>` : ''}
+  ${P.firstLines.length ? `<p>Prime righe del file:</p><pre>${esc(P.firstLines.join('\n'))}</pre>` : ''}`;
+}
+
+/* ---------- query ---------- */
+function filters() {
+  const mot = +$('mot').value, sex = +$('sex').value, tm = +$('tm').value, or = +$('or').value;
+  const mv = $('mz').value; let mz = null;
+  if (mv.startsWith('g:')) mz = MODE_GROUPS.find(g => g[0] === mv)[2]; else if (+mv) mz = [+mv];
+  const mzSet = mz ? new Uint8Array(13).fill(0) : null; if (mz) mz.forEach(m => mzSet[m] = 1);
+  return { mot, sex, tm, or, mzSet, detail: !!(mz || tm || or) };
+}
+function rowOK(i, F, wantL, skip) {
+  const m = P.meta[i];
+  if (((m & 1) === 1) !== wantL) return false;
+  if (F.mot === 1 && !(m & 4)) return false;
+  if (F.mot === 2 && !(m & 8)) return false;
+  if (F.sex === 1 && (m & 2)) return false;
+  if (F.sex === 2 && !(m & 2)) return false;
+  if (wantL) {
+    if (F.mzSet && skip !== 'mz' && !F.mzSet[P.mz[i]]) return false;
+    if (F.tm && skip !== 'tm' && P.tm[i] !== F.tm) return false;
+    if (F.or && skip !== 'or' && P.orr[i] !== F.or) return false;
+  }
+  return true;
+}
+let totOut = null, totIn = null, lastF = '';
+function totals(F, wantL) {
+  const key = [F.mot, F.sex, F.tm, F.or, $('mz').value, wantL].join();
+  if (key === lastF) return; lastF = key;
+  const n = coms.length; totOut = new Float64Array(n); totIn = new Float64Array(n + 1);
+  for (let i = 0; i < P.len; i++) if (rowOK(i, F, wantL)) { const v = P.v[i]; totOut[P.o[i]] += v; if (P.d[i] !== ABROAD) totIn[P.d[i]] += v; }
+}
+function metricOptions() {
+  const m = $('metric').value || 'n';
+  const opts = dir === 'out'
+    ? [['n', 'Persone'], ['share', '% dei pendolari del comune scelto'], ['dshare', '% di chi lavora o studia nel comune di arrivo']]
+    : [['n', 'Persone'], ['share', '% dei pendolari in arrivo al comune scelto'], ['dshare', '% dei pendolari residenti nel comune di partenza']];
+  $('metric').innerHTML = opts.map(([v, l]) => `<option value="${v}">${l}</option>`).join('');
+  $('metric').value = m;
+}
+let metricNow = 'n', fmtOverride = null;
+const fmtMetric = v => fmtOverride ? fmtOverride(v) : metricNow === 'n' ? fmt(v) : pct(v);
+
+/* ---------- analysis mode ---------- */
+let viewMode = 'flow';
+const fmt1 = v => v.toLocaleString('it-IT', { maximumFractionDigits: v < 10 ? 1 : 0 });
+const IND = [
+  { id: 'lanes', l: 'Corsie necessarie se tutti andassero in auto', f: v => fmt1(v) + ' corsie', sc: 'log', pal: 'heat', all: true,
+    d: 'Corsie (tutte le strade e direzioni sommate) per far passare in auto, nella finestra scelta, chi attraversa il confine del comune.' },
+  { id: 'inc', l: 'Corsie in più rispetto a oggi', f: v => '+' + fmt1(v) + ' corsie', sc: 'log', pal: 'heat', all: false,
+    d: 'Corsie aggiuntive se chi oggi attraversa il confine con altri mezzi passasse all\'auto: (pendolari ÷ persone per auto − auto già in strada) ÷ capacità.' },
+  { id: 'mult', l: 'Moltiplicatore del traffico auto', f: v => '×' + v.toLocaleString('it-IT', { maximumFractionDigits: 1 }), sc: 'log', pal: 'heat', all: false, min: 300,
+    d: 'Quante volte aumenterebbero le auto che attraversano il confine se tutti guidassero, rispetto alle auto di oggi.' },
+  { id: 'park', l: 'Parcheggi necessari (% della superficie)', f: v => pct(v), sc: 'log', pal: 'heat', all: true,
+    d: 'Superficie di parcheggio per le auto di chi attraversa il confine, in % della superficie del comune: di giorno nel comune di arrivo (entrate) o di notte sotto casa (uscite).' },
+  { id: 'car', l: '% che attraversa il confine in auto', f: v => pct(v), sc: 'log', pal: 'heat', all: false, min: 300, d: 'Conducenti e passeggeri sul totale di chi attraversa il confine.' },
+  { id: 'pub', l: '% che attraversa il confine con mezzi pubblici', f: v => pct(v), sc: 'log', pal: 'pub', all: false, min: 300, d: 'Treno, tram, metro, autobus urbano ed extraurbano.' },
+  { id: 'time', l: 'Durata media del viaggio di chi attraversa il confine', f: v => Math.round(v) + ' min', sc: 'log', pal: 'time', all: false, min: 300, d: 'Media dai punti medi delle fasce (oltre 60 min = 75).' },
+  { id: 'leave', l: '% dei pendolari che esce dal proprio comune', f: v => pct(v), sc: 'log', pal: 'leave', all: true, min: 100, d: 'Residenti che studiano o lavorano in un altro comune o all\'estero, sul totale dei residenti pendolari.' },
+  { id: 'net', l: 'Rapporto entrate / uscite', f: v => '×' + v.toLocaleString('it-IT', { maximumFractionDigits: 2 }), sc: 'div', pal: 'div', all: true, min: 100,
+    d: 'Pendolari in entrata da altri comuni diviso residenti in uscita. Sopra 1: polo che attira; sotto 1: comune dormitorio.' }
+];
+function fillInd() {
+  const v = $('ind').value || 'inc';
+  $('ind').innerHTML = IND.map(x => `<option value="${x.id}" ${!x.all && !hasL ? 'disabled' : ''}>${x.l}${!x.all && !hasL ? ' (solo 2011)' : ''}</option>`).join('');
+  $('ind').value = (IND.find(x => x.id === v && (x.all || hasL)) || IND.find(x => x.id === (hasL ? 'inc' : 'lanes'))).id;
+}
+function analysis(F) {
+  const n = coms.length, ind = IND.find(x => x.id === $('ind').value);
+  const occ = Math.max(1, +$('cocc').value || 1.2), cap = +$('ccap').value, win = Math.max(0.25, +$('cwin').value || 1), m2 = Math.max(1, +$('cm2').value || 25);
+  const inX = new Float64Array(n), outX = new Float64Array(n), selfv = new Float64Array(n);
+  const A = () => ({ drv: new Float64Array(n), pas: new Float64Array(n), pub: new Float64Array(n), tsum: new Float64Array(n), tn: new Float64Array(n), tot: new Float64Array(n) });
+  const Lin = A(), Lout = A();
+  const F0 = { ...F, mzSet: null, tm: 0, or: 0 };
+  for (let i = 0; i < P.len; i++) {
+    const isL = P.meta[i] & 1;
+    if (!rowOK(i, F0, !!isL)) continue;
+    const o = P.o[i], d = P.d[i], v = P.v[i];
+    if (!isL || !hasS) { if (o === d) selfv[o] += v; else { outX[o] += v; if (d !== ABROAD) inX[d] += v; } }
+    if (isL && o !== d) {
+      const m = P.mz[i], t = P.tm[i];
+      const add = (S, k) => { S.tot[k] += v; if (m === 7) S.drv[k] += v; else if (m === 8) S.pas[k] += v; else if (m >= 1 && m <= 5) S.pub[k] += v; if (t) { S.tsum[k] += v * TMID[t]; S.tn[k] += v; } };
+      add(Lout, o); if (d !== ABROAD) add(Lin, d);
+    }
+  }
+  const X = dir === 'in' ? inX : outX, L = dir === 'in' ? Lin : Lout;
+  values = new Float64Array(n);
+  for (let k = 0; k < n; k++) {
+    const x = X[k]; let v = 0;
+    if (ind.min && x < ind.min) continue;
+    switch (ind.id) {
+      case 'lanes': v = x / occ / (cap * win); break;
+      case 'inc': v = Math.max(0, x / occ - L.drv[k]) / (cap * win); break;
+      case 'mult': v = L.drv[k] > 0 ? (x / occ) / L.drv[k] : 0; break;
+      case 'park': v = coms[k].area ? x / occ * m2 / 1e6 / coms[k].area : 0; break;
+      case 'car': v = L.tot[k] ? (L.drv[k] + L.pas[k]) / L.tot[k] : 0; break;
+      case 'pub': v = L.tot[k] ? L.pub[k] / L.tot[k] : 0; break;
+      case 'time': v = L.tn[k] ? L.tsum[k] / L.tn[k] : 0; break;
+      case 'leave': { const t = outX[k] + selfv[k]; v = t ? outX[k] / t : 0; break; }
+      case 'net': v = outX[k] ? inX[k] / outX[k] : 0; break;
+    }
+    values[k] = v > 0 ? v : 0;
+  }
+  // scale on the 99th percentile so a few outliers don't wash out the map
+  const pos = []; for (let k = 0; k < n; k++) if (values[k] > 0) pos.push(values[k]);
+  pos.sort((a, b) => a - b);
+  const q = f => pos[Math.min(pos.length - 1, Math.floor(pos.length * f))] || 0;
+  // count-like indicators: start at the median and run to the true maximum, so big cities get their own colours
+  const big = ['lanes', 'inc', 'mult', 'park'].includes(ind.id);
+  const lo = big ? q(0.5) : q(0.01), hi = (big ? pos[pos.length - 1] : q(0.99)) || 1;
+  curRamp = PAL[ind.pal];
+  let ticks;
+  if (ind.sc === 'div') {
+    // symmetric log scale around 1
+    const m = Math.max(Math.abs(Math.log(lo || 1)), Math.abs(Math.log(hi || 1)), Math.log(1.5));
+    scale = v => 0.5 + Math.log(v) / (2 * m);
+    ticks = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20].filter(t => Math.abs(Math.log(t)) <= m * 1.001);
+  } else {
+    const a = Math.log(Math.max(lo, 1e-9)), b = Math.log(Math.max(hi, lo * 1.01));
+    scale = v => (Math.log(v) - a) / (b - a || 1);
+    ticks = niceLogTicks(lo, hi);
+  }
+  fmtOverride = ind.f;
+  const sig = v => (+v.toPrecision(2)).toLocaleString('it-IT');
+  const tf = { park: v => sig(v * 100) + '%', car: v => sig(v * 100) + '%', pub: v => sig(v * 100) + '%', leave: v => sig(v * 100) + '%', time: v => Math.round(v) + "'", mult: v => '×' + sig(v), net: v => '×' + sig(v) }[ind.id] || sig;
+  const unit = { lanes: ' (corsie)', inc: ' (corsie)', time: ' (minuti)' }[ind.id] || '';
+  legend(ind.l + unit + (['leave', 'net'].includes(ind.id) ? '' : dir === 'in' ? ' · in entrata' : ' · in uscita') + ' · scala log', '', '', ticks.map(t => [scale(t), tf(t)]));
+  // panel
+  $('title').textContent = 'Analisi';
+  $('subtitle').textContent = `${ind.l}, ${dir === 'in' ? 'pendolari in entrata da altri comuni' : 'residenti che escono dal comune'}, ${$('mot').selectedOptions[0].text.toLowerCase()}`;
+  let T = 0, sumV = 0; for (let k = 0; k < n; k++) { T += X[k]; if (['lanes', 'inc'].includes(ind.id)) sumV += values[k]; }
+  const kp = [[fmt(T), dir === 'in' ? 'ingressi da altri comuni, in Italia' : 'uscite verso altri comuni, in Italia']];
+  if (sumV) kp.push([fmt(sumV), ind.id === 'inc' ? 'corsie in più, sommando tutti i comuni' : 'corsie, sommando tutti i comuni']);
+  kp.push([ind.f(pos[Math.floor(pos.length / 2)] || 0), 'valore mediano tra i comuni']);
+  $('kpis').innerHTML = kp.map(([b, t]) => `<div class="kpi"><b>${b}</b><span>${t}</span></div>`).join('');
+  $('anh').textContent = 'Comuni con il valore più alto';
+  $('annote').textContent = ind.d + (ind.min ? ` Solo comuni con almeno ${fmt(ind.min)} pendolari che attraversano il confine.` : '') + (['lanes', 'inc', 'park', 'mult'].includes(ind.id) ? ` Ipotesi: ${occ.toLocaleString('it-IT')} persone per auto, ${fmt(cap)} auto per corsia all'ora, finestra di ${win.toLocaleString('it-IT')} h${ind.id === 'park' ? `, ${m2} m² per auto` : ''}.` : '');
+  $('anvh').textContent = ind.id === 'time' ? 'Minuti' : 'Valore';
+  const ids = [...Array(n).keys()].filter(k => values[k] > 1e-8).sort((a, b) => values[b] - values[a]).slice(0, 40);
+  $('antop').innerHTML = ids.map((k, r) => `<tr data-i="${k}"><td>${r + 1}</td><td>${esc(coms[k].name)}</td><td>${esc(coms[k].prov)}</td><td class="n">${ind.f(values[k])}</td><td class="n">${fmt(X[k])}</td></tr>`).join('');
+}
+function setView(v) {
+  viewMode = v;
+  [...$('view').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v));
+  const an = v === 'an';
+  $('indl').hidden = !an; $('anal').hidden = !an;
+  for (const id of ['mz', 'tm', 'or', 'metric', 'intra', 'q']) $(id).closest('label').hidden = an;
+  update();
+}
+function update() {
+  if (!P) return;
+  const F = filters(), wantL = F.detail || !hasS;
+  totals(F, wantL);
+  const n = coms.length, intra = $('intra').checked;
+  metricNow = $('metric').value || 'n';
+  values = new Float64Array(n); fmtOverride = null; curRamp = null;
+  const an = viewMode === 'an';
+  if (an) {
+    analysis(F);
+    for (const x of document.querySelectorAll('.det, #no21, #pair')) x.hidden = true;
+    document.querySelector('#top').closest('section').hidden = true;
+    $('cars').hidden = false; $('carh').textContent = 'Ipotesi per corsie e parcheggi'; $('carkpis').hidden = true; $('carnote').hidden = true;
+    $('cwho').closest('label').hidden = true;
+    draw(); return;
+  }
+  document.querySelector('#top').closest('section').hidden = false;
+  $('carkpis').hidden = false; $('carnote').hidden = false; $('cwho').closest('label').hidden = false;
+  document.querySelectorAll('.det').forEach(x => x.hidden = !hasL); $('no21').hidden = hasL;
+  let flows = null, sum = 0, abroad = 0, self = 0;
+  if (sel < 0) {
+    // national view: share of each comune's commuters leaving the comune
+    const selfv = new Float64Array(n);
+    for (let i = 0; i < P.len; i++) if (P.o[i] === P.d[i] && rowOK(i, F, wantL)) selfv[P.o[i]] += P.v[i];
+    for (let k = 0; k < n; k++) if (totOut[k] > 0) values[k] = Math.max(1e-6, 1 - selfv[k] / totOut[k]);
+    metricNow = 'pct';
+    scale = v => v; legend('% dei pendolari che escono dal proprio comune', '0%', '100%');
+  } else {
+    flows = new Float64Array(n);
+    const ix = dir === 'out' ? byO : byD, other = dir === 'out' ? P.d : P.o;
+    for (let k = ix.off[sel]; k < ix.off[sel + 1]; k++) { const i = ix.idx[k]; if (!rowOK(i, F, wantL)) continue; const j = other[i], v = P.v[i]; if (j === ABROAD) { abroad += v; continue; } if (j === sel) self += v; flows[j] += v; }
+    if (dir === 'out') { /* abroad only exists in out direction */ } else abroad = 0;
+    for (let k = 0; k < n; k++) sum += flows[k];
+    sum += abroad;
+    const base = intra ? sum : sum - self;
+    for (let k = 0; k < n; k++) {
+      if (!intra && k === sel) continue;
+      const f = flows[k]; if (!(f > 0)) continue;
+      values[k] = metricNow === 'n' ? f : metricNow === 'share' ? f / base : (dir === 'out' ? f / totIn[k] : f / totOut[k]);
+    }
+    let mx = 0, mn = Infinity; for (let k = 0; k < n; k++) if (values[k] > 0) { mx = Math.max(mx, values[k]); mn = Math.min(mn, values[k]); }
+    if (metricNow === 'n') { const a = Math.log(Math.max(1, mn)), b = Math.log(Math.max(mx, 2)); scale = v => (Math.log(Math.max(v, 1)) - a) / (b - a || 1); legend('Persone (scala logaritmica)', fmt(Math.max(1, mn)), fmt(mx)); }
+    else { const b = Math.sqrt(mx || 1); scale = v => Math.sqrt(v) / b; legend($('metric').selectedOptions[0].text + ' (scala radice)', '0%', pct(mx)); }
+  }
+  panel(F, wantL, flows, sum, self, abroad);
+  draw();
+}
+function niceLogTicks(lo, hi) {
+  const out = []; if (!(lo > 0) || !(hi > lo)) return [lo, hi].filter(x => x > 0);
+  for (let e = Math.floor(Math.log10(lo)) - 1; e <= Math.ceil(Math.log10(hi)); e++) for (const m of [1, 1.5, 2, 3, 5, 7]) { const v = m * 10 ** e; if (v >= lo * 0.999 && v <= hi * 1.001) out.push(+v.toPrecision(3)); }
+  while (out.length > 7) { const k = out.filter((_, i) => i % 2 === 0); out.length = 0; out.push(...k); }
+  if (out.length < 2) return [lo, hi];
+  return out;
+}
+function legend(t, a, b, ticks) {
+  $('legend').hidden = false; $('legtitle').textContent = t;
+  const R = curRamp || (isDark() ? RAMP_D : RAMP_L);
+  $('legramp').style.background = `linear-gradient(90deg,${R.join(',')})`;
+  const ends = $('legends');
+  if (ticks) {
+    let last = -1; ticks = ticks.filter(([p]) => p >= -0.01 && p <= 1.01).filter(([p]) => { if (p - last < (last < 0.08 && last >= 0 ? 0.22 : 0.15)) return false; last = p; return true; });
+    ends.innerHTML = ticks.map(([p, l]) => `<span style="position:absolute;left:${Math.max(0, Math.min(100, p * 100))}%;transform:translateX(-${p < 0.08 ? 0 : p > 0.92 ? 100 : 50}%)">${esc(l)}</span>`).join('');
+    ends.style.cssText = 'position:relative;height:16px;display:block;white-space:nowrap';
+  } else {
+    ends.style.cssText = ''; ends.innerHTML = `<span id="legmin"></span><span id="legmax"></span>`;
+    $('legmin').textContent = a; $('legmax').textContent = b;
+  }
+}
+
+/* ---------- side panel ---------- */
+function breakdown(F) {
+  // L rows only: mode shares and time bands by mode, for the current selection / pair
+  const byMode = new Float64Array(13), mt = Array.from({ length: 13 }, () => new Float64Array(5));
+  const visit = i => {
+    if (!rowOK(i, F, true, 'mz')) return;
+    const v = P.v[i], m = P.mz[i], t = P.tm[i];
+    if (!F.mzSet || F.mzSet[m]) byMode[m] += v;
+    if (F.mzSet && !F.mzSet[m]) return;
+    mt[m][t] += v;
+  };
+  const intra = $('intra').checked;
+  if (sel < 0) { for (let i = 0; i < P.len; i++) visit(i); }
+  else {
+    const ix = dir === 'out' ? byO : byD, other = dir === 'out' ? P.d : P.o;
+    for (let k = ix.off[sel]; k < ix.off[sel + 1]; k++) { const i = ix.idx[k], j = other[i]; if (pairSel >= 0 && j !== pairSel) continue; if (!intra && j === sel) continue; visit(i); }
+  }
+  return { byMode, mt };
+}
+function panel(F, wantL, flows, sum, self, abroad) {
+  const c = sel >= 0 ? coms[sel] : null;
+  $('title').textContent = c ? c.name : 'Italia';
+  const mot = $('mot').selectedOptions[0].text.toLowerCase();
+  $('subtitle').textContent = c ? `${c.prov} · ${c.reg} · ${dir === 'out' ? 'residenti che si spostano' : 'persone che arrivano'} per ${mot}` : 'Mappa: quota di pendolari che escono dal proprio comune. Clicca un comune.';
+  // KPIs
+  let k = [];
+  if (c) {
+    const inter = sum - self - abroad;
+    if (dir === 'out') k = [[fmt(sum), 'pendolari residenti'], [pct(self / sum || 0), 'restano nel comune'], [pct(inter / sum || 0), 'vanno in altri comuni'], [fmt(abroad), 'vanno all\'estero']];
+    else k = [[fmt(sum), 'arrivi giornalieri'], [pct(self / sum || 0), 'residenti nel comune'], [fmt(inter), 'da altri comuni']];
+  } else {
+    let t = 0, s = 0; for (let i = 0; i < coms.length; i++) t += totOut[i];
+    for (let i = 0; i < P.len; i++) if (P.o[i] === P.d[i] && rowOK(i, F, wantL)) s += P.v[i];
+    k = [[fmt(t), 'pendolari in Italia'], [pct(s / t || 0), 'restano nel proprio comune']];
+  }
+  $('kpis').innerHTML = k.map(([b, s]) => `<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join('');
+  // pair box
+  const pb = $('pair');
+  if (c && pairSel >= 0) {
+    const a = dir === 'out' ? c : coms[pairSel], b = dir === 'out' ? coms[pairSel] : c;
+    pb.hidden = false; pb.innerHTML = `<b>${esc(a.name)} → ${esc(b.name)}</b><span>${fmt(flows[pairSel])} persone</span><button id="clearpair">Togli coppia</button><button id="swap">Inverti</button>`;
+    $('clearpair').onclick = () => { pairSel = -1; update(); };
+    $('swap').onclick = () => { const s = sel; sel = pairSel; pairSel = s; update(); };
+  } else pb.hidden = true;
+  // modes
+  if (!hasL) { topTable(c, flows, sum, self, abroad); carBox(c, flows, sum, self, null); return; }
+  const { byMode, mt } = breakdown(F);
+  carBox(c, flows, sum, self, byMode);
+  const tot = byMode.reduce((a, b) => a + b, 0);
+  const order = [...Array(12).keys()].map(i => i + 1).sort((a, b) => byMode[b] - byMode[a]).filter(m => byMode[m] > 0);
+  const mx = Math.max(...order.map(m => byMode[m]), 1);
+  $('modeh').textContent = 'Con che mezzo' + (c && pairSel >= 0 ? ' (solo questa coppia)' : '');
+  $('modes').innerHTML = order.length ? order.map(m => `<span>${MODES[m]}</span><span class="t"><i style="width:${byMode[m] / mx * 100}%"></i></span><span class="r">${pct(byMode[m] / tot)}</span>`).join('') : '<span style="grid-column:1/-1;color:var(--mute)">Nessun dato su mezzo e durata per questa selezione.</span>';
+  $('modenote').textContent = tot ? `Su ${fmt(tot)} persone stimate dal questionario completo.` : '';
+  // times by mode
+  const rows = order.filter(m => mt[m].reduce((a, b) => a + b, 0) > 0);
+  $('times').innerHTML = rows.map(m => { const r = mt[m], s = r[1] + r[2] + r[3] + r[4]; const mean = s ? (r[1] * TMID[1] + r[2] * TMID[2] + r[3] * TMID[3] + r[4] * TMID[4]) / s : 0; return `<span>${MODES[m]}</span><span class="t stk" title="${TBANDS.map((t, i) => t + ': ' + pct(r[i + 1] / s || 0)).join(' · ')}">${[1, 2, 3, 4].map(i => r[i] > 0 ? `<i style="width:${r[i] / s * 100}%;background:${TCOL[i - 1]}"></i>` : '').join('')}</span><span class="r">${s ? Math.round(mean) + ' min' : '–'}</span>`; }).join('');
+  topTable(c, flows, sum, self, abroad);
+}
+function carBox(c, flows, sum, self, byMode) {
+  const box = $('cars');
+  if (!c) { box.hidden = viewMode !== 'an'; return; }
+  box.hidden = false;
+  $('carh').textContent = dir === 'out' ? 'Se chi esce dal comune andasse in auto' : 'Se chi entra nel comune venisse in auto';
+  const who = $('cwho'); who.options[1].disabled = !byMode; if (!byMode && who.value === 'car') who.value = 'all';
+  // only commuters who cross the comune boundary (in or out, by direction); the "stay in comune" checkbox is ignored here
+  const people = pairSel >= 0 ? (pairSel === sel ? 0 : flows[pairSel]) : sum - self;
+  const occ = Math.max(1, +$('cocc').value || 1.2), cap = +$('ccap').value, win = Math.max(0.25, +$('cwin').value || 1), m2 = Math.max(1, +$('cm2').value || 25);
+  let cars, basis;
+  let drv = 0, pas = 0;
+  if (byMode) {
+    const F = filters(), ix = dir === 'out' ? byO : byD, other = dir === 'out' ? P.d : P.o;
+    for (let k = ix.off[sel]; k < ix.off[sel + 1]; k++) { const i = ix.idx[k], j = other[i]; if (j === sel || (pairSel >= 0 && j !== pairSel)) continue; if (!rowOK(i, F, true, 'mz')) continue; if (P.mz[i] === 7) drv += P.v[i]; else if (P.mz[i] === 8) pas += P.v[i]; }
+  }
+  const verb = dir === 'out' ? 'escono dal comune' : 'entrano nel comune';
+  if (who.value === 'car' && byMode) { cars = drv; basis = `${fmt(cars)} pendolari che ${verb} guidando già un'auto (dato 2011, stima campionaria)`; }
+  else { cars = people / occ; basis = `${fmt(people)} pendolari che ${verb} ÷ ${occ.toLocaleString('it-IT')} per auto`; }
+  const lanes = cars / (cap * win);
+  const km2 = cars * m2 / 1e6;
+  // where the cars sit during the day: the destination comune
+  let place, placeWhy;
+  if (dir === 'in') { place = c; placeWhy = 'di giorno, nel comune di arrivo'; }
+  else if (pairSel >= 0) { place = coms[pairSel]; placeWhy = 'di giorno, nel comune di arrivo'; }
+  else { place = c; placeWhy = 'di notte, sotto casa'; }
+  const frac = place.area ? km2 / place.area : NaN;
+  const lanesTxt = lanes < 10 ? lanes.toLocaleString('it-IT', { maximumFractionDigits: 1 }) : fmt(lanes);
+  $('carkpis').innerHTML = [
+    [fmt(cars), 'auto'],
+    [lanesTxt, `corsie per farle passare in ${win === 1 ? "un'ora" : win.toLocaleString('it-IT') + ' ore'}`],
+    [km2 < 1 ? fmt(km2 * 100) + ' ha' : km2.toLocaleString('it-IT', { maximumFractionDigits: 1 }) + ' km²', 'di parcheggi'],
+    [isFinite(frac) ? pct(frac) : '–', `della superficie di ${place.name} (${placeWhy})`]
+  ].map(([b, t], i) => `<div class="kpi${i === 1 || i === 3 ? ' big' : ''}"><b>${b}</b><span>${esc(t)}</span></div>`).join('');
+  let occObs = '';
+  if (drv > 0) occObs = ` Nel 2011 le auto di chi ${dir === 'out' ? 'esce dal' : 'entra nel'} comune portavano in media ${((drv + pas) / drv).toLocaleString('it-IT', { maximumFractionDigits: 2 })} persone (conducenti più passeggeri).`;
+  $('carnote').textContent = `Calcolo: ${basis}; corsie = auto ÷ (${fmt(cap)} auto per corsia all'ora × ${win.toLocaleString('it-IT')} h), sommando tutte le direzioni e strade usate. Parcheggio: ${m2} m² per auto, corsie di manovra comprese. Superficie di ${place.name}: ${place.area ? place.area.toLocaleString('it-IT', { maximumFractionDigits: 1 }) + ' km²' : 'non disponibile'}.${occObs}`;
+}
+function topTable(c, flows, sum, self, abroad) {
+  const tb = $('top');
+  if (!c) { $('toph').textContent = 'Comuni con più pendolari'; const ids = [...coms.keys()].filter(i => totOut[i] > 0).sort((a, b) => totOut[b] - totOut[a]).slice(0, 25); let T = 0; for (let i = 0; i < coms.length; i++) T += totOut[i]; tb.innerHTML = ids.map(i => `<tr data-i="${i}"><td>${esc(coms[i].name)}</td><td>${esc(coms[i].prov)}</td><td class="n">${fmt(totOut[i])}</td><td class="n">${pct(totOut[i] / T)}</td></tr>`).join(''); }
+  else {
+    $('toph').textContent = dir === 'out' ? 'Dove vanno' : 'Da dove vengono';
+    const intra = $('intra').checked, base = intra ? sum : sum - self;
+    const ids = [...coms.keys()].filter(i => flows[i] > 0 && (intra || i !== sel)).sort((a, b) => flows[b] - flows[a]).slice(0, 30);
+    let html = ids.map(i => `<tr data-i="${i}" class="${i === pairSel ? 'sel' : ''}"><td>${esc(coms[i].name)}${i === sel ? ' (stesso comune)' : ''}</td><td>${esc(coms[i].prov)}</td><td class="n">${fmt(flows[i])}</td><td class="n">${pct(flows[i] / base)}</td></tr>`).join('');
+    if (abroad > 0) html += `<tr><td>Estero</td><td></td><td class="n">${fmt(abroad)}</td><td class="n">${pct(abroad / base)}</td></tr>`;
+    tb.innerHTML = html;
+  }
+}
+$('top').addEventListener('click', e => { const tr = e.target.closest('tr[data-i]'); if (!tr) return; const i = +tr.dataset.i; if (sel < 0) select(i); else if (i !== sel) setPair(i === pairSel ? -1 : i); });
+
+function select(i) { if (viewMode === 'an' && i >= 0) { viewMode = 'flow'; [...$('view').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.v === 'flow')); $('indl').hidden = true; $('anal').hidden = true; for (const id of ['mz', 'tm', 'or', 'metric', 'intra', 'q']) $(id).closest('label').hidden = false; } sel = i; pairSel = -1; $('q').value = i >= 0 ? `${coms[i].name} (${coms[i].prov})` : ''; update(); }
+function setPair(i) { pairSel = i; update(); }
+
+$('q').addEventListener('change', () => { const v = $('q').value.trim().toLowerCase(); if (!v) { select(-1); return; } let i = coms.findIndex(c => `${c.name} (${c.prov})`.toLowerCase() === v); if (i < 0) i = coms.findIndex(c => c.name.toLowerCase() === v); if (i < 0) i = coms.findIndex(c => c.name.toLowerCase().startsWith(v)); if (i >= 0) { select(i); const c = coms[i]; if (c.cx != null) { view.s = Math.max(view.s, 0.12); view.x = W / 2 - c.cx * view.s; view.y = H / 2 - c.cy * view.s; redraw(); } } });
+$('dir').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; dir = b.dataset.v; [...$('dir').children].forEach(x => x.setAttribute('aria-pressed', x === b)); pairSel = -1; metricOptions(); update(); });
+['mot', 'sex', 'mz', 'tm', 'or', 'metric', 'intra', 'cwho', 'ccap', 'ind'].forEach(id => $(id).addEventListener('change', update));
+$('view').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setView(b.dataset.v); });
+$('antop').addEventListener('click', e => { const tr = e.target.closest('tr[data-i]'); if (tr) select(+tr.dataset.i); });
+['cocc', 'cwin', 'cm2'].forEach(id => $(id).addEventListener('input', update));
+try { const st = JSON.parse(localStorage.getItem('pendo-cars') || '{}'); for (const k in st) if ($(k)) $(k).value = st[k]; } catch (e) {}
+['cwho', 'cocc', 'ccap', 'cwin', 'cm2'].forEach(id => $(id).addEventListener('change', () => { try { localStorage.setItem('pendo-cars', JSON.stringify(Object.fromEntries(['cwho', 'cocc', 'ccap', 'cwin', 'cm2'].map(k => [k, $(k).value])))); } catch (e) {} }));
+metricOptions();
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (pairSel >= 0) { pairSel = -1; update(); } else if (sel >= 0) select(-1); } });
+
+const ro = new ResizeObserver(() => { const had = W; resize(); if (!had) { fit(); draw(); } }); ro.observe(cv);
+new MutationObserver(() => { if (P) update(); else draw(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+let busy = false;
+$('ed').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b || busy || b.dataset.v === cur?.id) return;
+  const E = ED[b.dataset.v]; busy = true;
+  try { if (E.id === '2011' && !E.P) { $('intro').hidden = false; await load2011(); } await loadGeo(E); use(E); }
+  catch (err) { $('intro').hidden = true; $('status').textContent = 'Errore nel caricare il 2011: ' + err.message; console.error(err); }
+  busy = false;
+});
+(async () => { try { await load2021(); coms = ED['2021'].coms; fit(); use(ED['2021']); } catch (e) { $('status').textContent = 'Errore nel caricare i dati 2021: ' + e.message; console.error(e); } })();
+}
+</script>
+</body>
+</html>

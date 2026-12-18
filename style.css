@@ -26,3 +26,11 @@ ul.plain { list-style: none; padding: 0; }
 .button { display: inline-block; padding: 8px 16px; border: 1px solid var(--accent); border-radius: 4px; text-decoration: none; font: 15px system-ui, sans-serif; }
 footer { border-top: 1px solid var(--rule); padding-top: 14px; padding-bottom: 32px; color: var(--muted); font: 14px system-ui, sans-serif; }
 footer a { color: var(--muted); }
+
+.lede { color: var(--muted); margin-top: -.3em; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; margin: 1.2em 0 1em; }
+.card { display: block; padding: 14px 16px 16px; border: 1px solid var(--rule); border-radius: 6px; color: var(--fg); text-decoration: none; transition: border-color .15s, transform .15s; }
+.card:hover { border-color: var(--accent); transform: translateY(-2px); }
+.card h3 { color: var(--accent); margin: .25em 0 .3em; }
+.card p { margin: 0; font-size: .95rem; color: var(--muted); }
+.tag { font: 600 11px/1 system-ui, sans-serif; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
