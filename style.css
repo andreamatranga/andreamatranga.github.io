@@ -40,3 +40,5 @@ nav.toc a { color: var(--accent); }
 main ul ul { margin: .3em 0 .4em; }
 main li { margin-bottom: .35em; }
 ul.sources { font-size: .9rem; }
+main h3 { font-size: 1rem; margin: 1.2em 0 .3em; }
+main ol li { margin-bottom: .45em; }
