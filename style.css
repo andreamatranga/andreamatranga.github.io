@@ -76,3 +76,23 @@ table.ttcombo th.corner .down{position:absolute;bottom:3px;left:2px}
 table.ttcombo thead th.corner span{writing-mode:horizontal-tb;transform:none;padding:0;white-space:nowrap}
 table.ttcombo th.corner .up{top:6px;right:4px}
 table.ttcombo th.corner .down{bottom:4px;left:2px}
+/* interactive travel table */
+.ttcontrols{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;font:13px system-ui,-apple-system,Segoe UI,sans-serif;margin:.8em 0 0}
+.ttcontrols select,.ttcontrols button{font:inherit;margin-left:6px;padding:2px 6px}
+table.ttlive th.rh,table.ttlive th.ch{cursor:pointer}
+table.ttlive th.rh:hover,table.ttlive th.ch:hover{color:#8b2a1e}
+table.ttlive th.on{color:#8b2a1e;text-decoration:underline}
+table.ttlive th.xh{color:#8b2a1e}
+table.ttlive td{cursor:pointer;transition:opacity .12s}
+table.ttlive tr:hover th, table.ttlive tr:hover td:not(.self){outline:none}
+table.ttlive td.xh{box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.45)}
+table.ttlive td.self.xh{box-shadow:none}
+table.ttlive td.pin{outline:2.5px solid #111 !important;outline-offset:-1px;position:relative;z-index:1}
+table.ttlive td.dim{opacity:.15}
+.ttinfo{position:sticky;bottom:8px;z-index:5;background:#fffdf8;border:1px solid #d8d2c4;border-radius:6px;box-shadow:0 2px 10px rgba(0,0,0,.08);padding:10px 14px;margin:.6em 0 1.4em;font:13.5px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;min-height:3.5em}
+.ttinfo h4{margin:0 0 6px;font-size:15px}
+.ttinfo .ttrow{display:grid;grid-template-columns:150px 1fr;gap:10px;padding:3px 0;border-top:1px solid #eee}
+.ttinfo .ttrow.cur{background:#f3efe3;margin:0 -6px;padding:3px 6px;border-radius:3px}
+.ttinfo .k{color:#666}
+.ttinfo .tthint{margin:6px 0 0;color:#666;font-size:12.5px}
+@media (max-width:600px){.ttinfo .ttrow{grid-template-columns:1fr;gap:0}}
