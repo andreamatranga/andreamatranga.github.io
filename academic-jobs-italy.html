@@ -618,7 +618,7 @@ function stats(a){if(!a.st)a.st={med:quant(a,.5),mean:a.n?a.tot*1000/a.n:NaN};re
 var PAL=['#fbf6e4','#e4efc5','#a9d3ad','#5fa996','#2d7a73','#14524f','#0b302f'];
 function hex(h){return [parseInt(h.substr(1,2),16),parseInt(h.substr(3,2),16),parseInt(h.substr(5,2),16)];}
 var PALr=PAL.map(hex);
-function colr(t){if(!(t>=0))return '#ddd';t=Math.min(1,Math.max(0,t))*(PAL.length-1);var i=Math.min(PAL.length-2,Math.floor(t)),u=t-i,a=PALr[i],b=PALr[i+1];
+function colr(t){if(isNaN(t))return '#ddd';t=Math.min(1,Math.max(0,t))*(PAL.length-1);var i=Math.min(PAL.length-2,Math.floor(t)),u=t-i,a=PALr[i],b=PALr[i+1];
   return 'rgb('+Math.round(a[0]+(b[0]-a[0])*u)+','+Math.round(a[1]+(b[1]-a[1])*u)+','+Math.round(a[2]+(b[2]-a[2])*u)+')';}
 function income(){return +inc.value||0;}
 function area(it){return mode.value=='com'?com[it.dc]:prov[it.pr];}
@@ -626,7 +626,7 @@ function val(a){if(!a)return NaN;var m=metric.value;if(m=='pct')return 100*cdf(a
 function domain(){var m=metric.value;var vs=[],src=mode.value=='com'?com:prov;for(var k in src){var v=val(src[k]);if(v>0)vs.push(v);}vs.sort(function(a,b){return a-b;});
   return [vs[Math.floor(vs.length*.03)],vs[Math.floor(vs.length*.97)]];}
 function legend(){var d=dom,m=metric.value,g='';for(var i=0;i<=20;i++)g+=colr(i/20)+(i<20?',':'');
-  var ord=function(x){x=Math.round(x);return x+'th';};var lab=m=='pct'?[ord(d[0]),ord((d[0]+d[1])/2),ord(d[1])]:[eur(d[0]),eur((d[0]+d[1])/2),eur(d[1])];
+  var ord=function(x){return Math.round(x)+'%';};var lab=m=='pct'?[ord(d[0]),ord((d[0]+d[1])/2),ord(d[1])]:[eur(d[0]),eur((d[0]+d[1])/2),eur(d[1])];
   leg.innerHTML='<div class="imap-lt">'+(m=='pct'?'Your local percentile: share of taxpayers who declare less than '+eur(income()):m=='med'?'Median declared income per taxpayer':'Average declared income per taxpayer')+'</div>'+
    '<div class="imap-bar" style="background:linear-gradient(90deg,'+g+')"></div><div class="imap-lab"><span>'+lab[0]+'</span><span>'+lab[1]+'</span><span>'+lab[2]+'</span></div>';}
 function draw(){if(!D)return;dom=domain();var w=cv.clientWidth;W=w;H=Math.round(w*(bb[3]-bb[1])/(bb[2]-bb[0]));dpr=window.devicePixelRatio||1;
@@ -644,7 +644,7 @@ function overlay(){if(!D)return;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,
     var sel=h[0];items.forEach(function(it){if(mode.value=='com'?it.dc==sel.key:it.pr==sel.key)ctx.stroke(it.p);});});}
 function sel(a){return a?{key:a.kind=='com'?a.x.code:a.x.pr,a:a}:null;}
 function areaHTML(a,short){var y=income(),p=cdf(a,y),s=stats(a);
-  var title=a.kind=='com'?a.name+' <span class="imap-sub">('+a.x.pr+', '+a.x.reg+')</span>':'Province of '+a.name+' <span class="imap-sub">('+a.x.reg+')</span>';
+  var title=a.kind=='it'?'All of Italy':a.kind=='com'?a.name+' <span class="imap-sub">('+a.x.pr+', '+a.x.reg+')</span>':'Province of '+a.name+' <span class="imap-sub">('+a.x.reg+')</span>';
   return '<h4>'+title+'</h4>'+
    '<div class="ttrow cur"><span class="k">Your income</span><span>'+eur(y)+' is above about <b>'+(p>=0?Math.round(100*p):'?')+'%</b> of taxpayers here'+(p>=0.5?' (top '+Math.max(1,Math.round(100*(1-p)))+'%)':'')+'</span></div>'+
    '<div class="ttrow"><span class="k">Median income</span><span>'+eur(s.med)+'</span></div>'+
