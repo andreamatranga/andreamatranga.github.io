@@ -47,3 +47,6 @@ main ol li { margin-bottom: .45em; }
 .tl-step::before { content: ""; position: absolute; left: -27px; top: .45em; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
 .tl-when { font: 600 .9rem/1.4 system-ui, sans-serif; color: var(--accent); margin-bottom: .3em; }
 .tl-step ul { margin: .2em 0; padding-left: 1.1em; }
+figure.railmap { margin: 1.2em 0 1.4em; }
+figure.railmap svg { width: 100%; height: auto; display: block; }
+figure.railmap figcaption { color: var(--muted); font-size: .85rem; margin-top: .4em; }
