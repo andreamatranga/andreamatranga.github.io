@@ -148,3 +148,5 @@ table.paytab td:nth-child(2),table.paytab td:nth-child(3){white-space:nowrap;fon
 .imap-it{margin-top:10px;padding-top:6px;border-top:2px solid #e3ddd0}
 .imap .note{font-family:inherit;font-size:12.5px;margin-top:10px}
 @media (max-width:760px){.imap-body{flex-direction:column}.imap-side{flex:none;width:100%}}
+.imap-ctl label.imap-chk{flex-direction:row;align-items:center;gap:6px;align-self:flex-end;padding-bottom:6px;font-size:13px;color:#333}
+.imap-uni{font-size:12.5px;padding:2px 0 6px;margin-bottom:4px;border-bottom:1px solid #eee;max-width:260px}
