@@ -50,3 +50,15 @@ main ol li { margin-bottom: .45em; }
 figure.railmap { margin: 1.2em 0 1.4em; }
 figure.railmap svg { width: 100%; height: auto; display: block; }
 figure.railmap figcaption { color: var(--muted); font-size: .85rem; margin-top: .4em; }
+
+/* travel-time matrix */
+.ttwrap{overflow-x:auto;margin:1em 0 .5em}
+table.ttm{border-collapse:separate;border-spacing:1px;font-size:10.5px;font-family:system-ui,-apple-system,Segoe UI,sans-serif;line-height:1.1}
+table.ttm td{width:30px;min-width:30px;height:22px;text-align:center;padding:0;white-space:nowrap;font-variant-numeric:tabular-nums;border-radius:2px}
+table.ttm td.self{background:#eee}
+table.ttm tbody th{text-align:right;padding-right:6px;font-weight:600;white-space:nowrap;cursor:help}
+table.ttm thead th{height:62px;vertical-align:bottom;padding:0;font-weight:600}
+table.ttm thead th span{display:inline-block;writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;padding-bottom:3px}
+table.ttm tr:hover th, table.ttm tr:hover td:not(.self){outline:1px solid #333}
+.ttlegend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;margin-bottom:1.2em;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+.ttlegend i{display:inline-block;width:14px;height:14px;border-radius:2px;vertical-align:-2px;margin-right:5px}
