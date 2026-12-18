@@ -62,3 +62,7 @@ table.ttm thead th span{display:inline-block;writing-mode:vertical-rl;transform:
 table.ttm tr:hover th, table.ttm tr:hover td:not(.self){outline:1px solid #333}
 .ttlegend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;margin-bottom:1.2em;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
 .ttlegend i{display:inline-block;width:14px;height:14px;border-radius:2px;vertical-align:-2px;margin-right:5px}
+.ttwrap{width:min(calc(100vw - 2rem),820px);position:relative;left:50%;transform:translateX(-50%)}
+table.ttm{margin:0 auto;font-size:10px}
+table.ttm td{width:28px;min-width:28px;height:21px}
+.ttlegend{justify-content:center}
