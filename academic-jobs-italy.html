@@ -254,7 +254,7 @@
           <label>Colour by <select id="im-metric"><option value="pct">Where your income ranks (percentile)</option><option value="med">Median declared income</option><option value="mean">Average declared income</option></select></label>
           <label>Tax treatment <select id="im-reg"><option value="ri">With the researchers' regime (equivalent income)</option><option value="std">Standard taxation</option></select></label>
           <label>Income to compare (€/year) <span class="nc-auto" id="im-inchint">from the calculator</span><input id="im-inc" type="number" min="0" step="1000"></label>
-          <label>Find a place <input id="im-find" list="im-list" placeholder="e.g. Torino, Province of Bologna"></label>
+          <label>Find a place <input id="im-find" list="im-list" placeholder="e.g. Torino (TO)"></label>
           <label class="imap-chk"><input type="checkbox" id="im-unis" checked> University cities</label>
           <datalist id="im-list"></datalist>
         </div>
@@ -607,7 +607,7 @@ fillSteps();render();
 var host=document.getElementById('incmap'); if(!host) return;
 var $=function(id){return document.getElementById(id);};
 var cv=$('im-cv'),ctx=cv.getContext('2d'),tip=$('im-tip'),info=$('im-info'),leg=$('im-legend');
-var reg=$('im-reg'),unis=$('im-unis'),U=[],UPOS={Turin:'l',Genoa:'b',Pavia:'b',Milan:'l',Bergamo:'t',Brescia:'t',Verona:'b',Trento:'r',Padua:'b',Venice:'r',Trieste:'r',Parma:'l',Modena:'b',Bologna:'r',Ferrara:'r',Florence:'r',Pisa:'l',Siena:'b',Ancona:'r',Perugia:'r',Rome:'l',Naples:'l',Salerno:'r',Bari:'r',Lecce:'b'},
+var reg=$('im-reg'),unis=$('im-unis'),U=[],UPOS={Turin:'l',Genoa:'b',Pavia:'b',Milan:'l',Bergamo:'t',Brescia:'t',Verona:'b',Trento:'r',Padua:'b',Venice:'r',Trieste:'r',Parma:'l',Modena:'t',Bologna:'r',Ferrara:'r',Florence:'r',Pisa:'l',Siena:'b',Ancona:'r',Perugia:'r',Rome:'l',Naples:'l',Salerno:'r',Bari:'r',Lecce:'b'},
   UC={Turin:'001272',Genoa:'010025',Pavia:'018110',Milan:'015146',Bergamo:'016024',Brescia:'017029',Verona:'023091',Trento:'022205',Padua:'028060',Venice:'027042',Trieste:'032006',Parma:'034027',Modena:'036023',Bologna:'037006',Ferrara:'038008',Florence:'048017',Pisa:'050026',Siena:'052032',Ancona:'042002',Perugia:'054039',Rome:'058091',Naples:'063049',Salerno:'065116',Bari:'072006',Lecce:'075035'};
 var mode=$('im-mode'),metric=$('im-metric'),inc=$('im-inc'),inchint=$('im-inchint'),find=$('im-find'),list=$('im-list');
 var LO=[-Infinity,0,10000,15000,26000,55000,75000,120000],HI=[0,10000,15000,26000,55000,75000,120000,Infinity];
