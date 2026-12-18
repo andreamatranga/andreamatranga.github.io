@@ -623,24 +623,24 @@ function colr(t){if(!(t>=0))return '#ddd';t=Math.min(1,Math.max(0,t))*(PAL.lengt
 function income(){return +inc.value||0;}
 function area(it){return mode.value=='com'?com[it.dc]:prov[it.pr];}
 function val(a){if(!a)return NaN;var m=metric.value;if(m=='pct')return 100*cdf(a,income());var s=stats(a);return m=='med'?s.med:s.mean;}
-function domain(){var m=metric.value;if(m=='pct')return [0,100];var vs=[],src=mode.value=='com'?com:prov;for(var k in src){var v=val(src[k]);if(v>0)vs.push(v);}vs.sort(function(a,b){return a-b;});
+function domain(){var m=metric.value;var vs=[],src=mode.value=='com'?com:prov;for(var k in src){var v=val(src[k]);if(v>0)vs.push(v);}vs.sort(function(a,b){return a-b;});
   return [vs[Math.floor(vs.length*.03)],vs[Math.floor(vs.length*.97)]];}
 function legend(){var d=dom,m=metric.value,g='';for(var i=0;i<=20;i++)g+=colr(i/20)+(i<20?',':'');
-  var lab=m=='pct'?['0','50th','100th']:[eur(d[0]),eur((d[0]+d[1])/2),eur(d[1])];
-  leg.innerHTML='<div class="imap-lt">'+(m=='pct'?'Share of local taxpayers who declare less than '+eur(income()):m=='med'?'Median declared income per taxpayer':'Average declared income per taxpayer')+'</div>'+
+  var ord=function(x){x=Math.round(x);return x+'th';};var lab=m=='pct'?[ord(d[0]),ord((d[0]+d[1])/2),ord(d[1])]:[eur(d[0]),eur((d[0]+d[1])/2),eur(d[1])];
+  leg.innerHTML='<div class="imap-lt">'+(m=='pct'?'Your local percentile: share of taxpayers who declare less than '+eur(income()):m=='med'?'Median declared income per taxpayer':'Average declared income per taxpayer')+'</div>'+
    '<div class="imap-bar" style="background:linear-gradient(90deg,'+g+')"></div><div class="imap-lab"><span>'+lab[0]+'</span><span>'+lab[1]+'</span><span>'+lab[2]+'</span></div>';}
 function draw(){if(!D)return;dom=domain();var w=cv.clientWidth;W=w;H=Math.round(w*(bb[3]-bb[1])/(bb[2]-bb[0]));dpr=window.devicePixelRatio||1;
   cv.style.height=H+'px';cv.width=buf.width=Math.round(W*dpr);cv.height=buf.height=Math.round(H*dpr);scale=W/(bb[2]-bb[0]);
   var c=bctx;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,buf.width,buf.height);c.setTransform(scale*dpr,0,0,scale*dpr,-bb[0]*scale*dpr,-bb[1]*scale*dpr);
   var pm=mode.value=='prov',cache={};c.lineJoin='round';
   for(var i=0;i<items.length;i++){var it=items[i],a=area(it),key=pm?it.pr:it.dc,v=cache[key];if(v===undefined){v=val(a);cache[key]=v;}
-    var col=v>=0?colr(metric.value=='pct'?v/100:(v-dom[0])/(dom[1]-dom[0])):'#ddd';c.fillStyle=col;c.fill(it.p);
+    var col=v>=0?colr((v-dom[0])/(dom[1]-dom[0])):'#ddd';c.fillStyle=col;c.fill(it.p);
     c.lineWidth=pm?0.9/scale:0.25/scale;c.strokeStyle=pm?col:'rgba(255,255,255,.55)';c.stroke(it.p);}
   if(pm){c.lineWidth=0.6/scale;c.strokeStyle='rgba(255,255,255,.9)';for(var k in prov){if(prov[k].edge)c.stroke(prov[k].edge);}}
   legend();overlay();sideInfo();}
 function overlay(){if(!D)return;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);ctx.drawImage(buf,0,0);
   ctx.setTransform(scale*dpr,0,0,scale*dpr,-bb[0]*scale*dpr,-bb[1]*scale*dpr);
-  [[pin,'#111',2.2],[hover,'#8b2a1e',1.6]].forEach(function(h){if(!h)return;ctx.lineWidth=h[2]/scale;ctx.strokeStyle=h[1];
+  [[pin,'#111',2.2],[hover,'#8b2a1e',1.6]].forEach(function(h){if(!h[0])return;ctx.lineWidth=h[2]/scale;ctx.strokeStyle=h[1];
     var sel=h[0];items.forEach(function(it){if(mode.value=='com'?it.dc==sel.key:it.pr==sel.key)ctx.stroke(it.p);});});}
 function sel(a){return a?{key:a.kind=='com'?a.x.code:a.x.pr,a:a}:null;}
 function areaHTML(a,short){var y=income(),p=cdf(a,y),s=stats(a);
