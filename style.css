@@ -124,3 +124,5 @@ table.paytab td:nth-child(2),table.paytab td:nth-child(3){white-space:nowrap;fon
 .nc-diff{grid-column:1/-1;margin:2px 0 0}
 .calc .note{font-family:inherit;font-size:12.5px;margin:10px 0 0}
 @media (max-width:600px){.calc-out{grid-template-columns:1fr}}
+.nc-auto{font-size:11px;color:#3f8f7f;margin-left:4px;cursor:pointer}
+.calc-in input#nc-isee,.calc-in input#nc-partner{width:130px}
