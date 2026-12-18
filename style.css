@@ -102,3 +102,25 @@ table.ttlive td.dim{opacity:.15}
 .tttip .ttrow{display:grid;grid-template-columns:105px 1fr;gap:8px;padding:2px 0;border-top:1px solid #eee}
 .tttip .ttrow.cur{background:#f3efe3;margin:0 -4px;padding:2px 4px;border-radius:3px}
 .tttip .k{color:#666}.tttip .tthint{margin:4px 0 0;color:#777;font-size:11.5px}
+/* pay table + calculator */
+table.paytab{border-collapse:collapse;width:100%;font-size:14.5px;margin:.6em 0}
+table.paytab th,table.paytab td{border-bottom:1px solid #e3ddd0;padding:6px 8px;text-align:left;vertical-align:top}
+table.paytab td:nth-child(2),table.paytab td:nth-child(3){white-space:nowrap;font-variant-numeric:tabular-nums}
+.calc{border:1px solid #d8d2c4;border-radius:8px;background:#fffdf8;padding:14px 16px;margin:1em 0 1.4em;font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+.calc-in{display:flex;flex-wrap:wrap;gap:10px 22px;margin-bottom:12px}
+.calc-in label{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:#555}
+.calc-in select,.calc-in input{font:inherit;font-size:14px;padding:4px 6px;min-width:120px}
+.calc-in input#nc-local{width:70px;min-width:0}
+.calc-out{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.nc-col{border:1px solid #e3ddd0;border-radius:6px;padding:10px 12px;background:#fff}
+.nc-col h4{margin:0 0 6px;font-size:14.5px}
+.nc-col.rdc{border-color:#3f8f7f}
+.nc-row{display:flex;justify-content:space-between;padding:2px 0;font-variant-numeric:tabular-nums}
+.nc-row.tot{border-top:1px solid #ccc;margin-top:4px;padding-top:5px;font-weight:700}
+.nc-bar{height:8px;background:#eee;border-radius:4px;margin-top:8px;overflow:hidden}
+.nc-bar i{display:block;height:100%;background:#8b2a1e}
+.nc-col.rdc .nc-bar i{background:#3f8f7f}
+.nc-pct{font-size:12px;color:#666;margin-top:2px}
+.nc-diff{grid-column:1/-1;margin:2px 0 0}
+.calc .note{font-family:inherit;font-size:12.5px;margin:10px 0 0}
+@media (max-width:600px){.calc-out{grid-template-columns:1fr}}
