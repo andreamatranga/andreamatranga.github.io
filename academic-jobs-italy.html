@@ -247,7 +247,7 @@
       <h3 id="incmap-h">Where your salary ranks locally</h3>
       <p>The same salary goes much further in some places than in others, and so does your standing among the neighbours. This map compares an income with what Italian taxpayers actually declared for 2024, comune by comune (or province by province), using the Ministry of Finance's open data on income tax returns.</p>
       <p><strong>The short version: with the researchers' tax regime, even an entry-level academic salary puts you near the top of the local income distribution almost anywhere in Italy.</strong> A tenure-track researcher on the base salary takes home about €35,600 a year under the regime, the same as someone taxed normally on about €51,000 of income. That is more than at least 83% of taxpayers declare in every province, Milan included, and more than 90% in two thirds of them; in the south it is typically the top 10% or better. If your partner can also work, even at an ordinary local salary, your household will live very comfortably indeed, for as long as the regime lasts (six to thirteen years, see <a href="#tax">above</a>).</p>
-      <p>By default the map makes exactly this comparison: it takes the salary from the calculator above and converts it to the pre-tax income (after social security, roughly what the returns record as <em>reddito complessivo</em>) that would give the same take-home pay under normal taxation. Switch "Tax treatment" to compare without the regime, or type any income. The panel also compares take-home pay directly: yours, from the calculator, against an estimate of what the median local taxpayer keeps after income tax and surtaxes (assuming they are taxed as an employee). The researcher's €35,600 compares with about €19,400 for the median taxpayer in Italy as a whole (1.8 times as much), €22,000 in the province of Milan (1.6 times) and €13,000 in Crotone (2.7 times). The white dots are the university cities from the <a href="#twobody">travel-time table</a>; hover over one to see which universities are there.</p>
+      <p>By default the map makes exactly this comparison: it takes the salary from the calculator above and converts it to the pre-tax income (after social security, roughly what the returns record as <em>reddito complessivo</em>) that would give the same take-home pay under normal taxation. Switch "Tax treatment" to compare without the regime, or type any income. The panel also compares take-home pay directly: yours, from the calculator, against an estimate of what the median local taxpayer keeps after income tax and surtaxes (assuming they are taxed as an employee). The researcher's €35,600 compares with about €19,400 for the median taxpayer in Italy as a whole (1.8 times as much), €22,000 in the province of Milan (1.6 times) and €13,000 in Crotone (2.7 times). The labelled white dots are the university cities from the <a href="#twobody">travel-time table</a>; the smaller yellow dots are other universities with an economics department. Hover over a dot to see which universities are there.</p>
       <div class="imap" id="incmap">
         <div class="imap-ctl">
           <label>Show <select id="im-mode"><option value="prov">Provinces</option><option value="com">Comuni</option></select></label>
@@ -255,7 +255,7 @@
           <label>Tax treatment <select id="im-reg"><option value="ri">With the researchers' regime (equivalent income)</option><option value="std">Standard taxation</option></select></label>
           <label>Income to compare (€/year) <span class="nc-auto" id="im-inchint">from the calculator</span><input id="im-inc" type="number" min="0" step="1000"></label>
           <label>Find a place <input id="im-find" list="im-list" placeholder="e.g. Torino (TO)"></label>
-          <label class="imap-chk"><input type="checkbox" id="im-unis" checked> University cities</label>
+          <label class="imap-chk"><input type="checkbox" id="im-unis" checked> Universities</label>
           <datalist id="im-list"></datalist>
         </div>
         <div class="imap-body">
@@ -609,6 +609,7 @@ var $=function(id){return document.getElementById(id);};
 var cv=$('im-cv'),ctx=cv.getContext('2d'),tip=$('im-tip'),info=$('im-info'),leg=$('im-legend');
 var reg=$('im-reg'),unis=$('im-unis'),U=[],UPOS={Turin:'l',Genoa:'b',Pavia:'b',Milan:'l',Bergamo:'t',Brescia:'t',Verona:'b',Trento:'r',Padua:'b',Venice:'r',Trieste:'r',Parma:'l',Modena:'t',Bologna:'r',Ferrara:'r',Florence:'r',Pisa:'l',Siena:'b',Ancona:'r',Perugia:'r',Rome:'l',Naples:'l',Salerno:'r',Bari:'r',Lecce:'b'},
   UC={Turin:'001272',Genoa:'010025',Pavia:'018110',Milan:'015146',Bergamo:'016024',Brescia:'017029',Verona:'023091',Trento:'022205',Padua:'028060',Venice:'027042',Trieste:'032006',Parma:'034027',Modena:'036023',Bologna:'037006',Ferrara:'038008',Florence:'048017',Pisa:'050026',Siena:'052032',Ancona:'042002',Perugia:'054039',Rome:'058091',Naples:'063049',Salerno:'065116',Bari:'072006',Lecce:'075035'};
+var UX=[["Aosta", "007003", "Università della Valle d'Aosta"], ["Novara", "003106", "Università del Piemonte Orientale"], ["Varese", "012133", "Università dell'Insubria"], ["Castellanza", "012042", "LIUC – Università Cattaneo"], ["Piacenza", "033032", "Università Cattolica (Piacenza campus)"], ["Bolzano", "021008", "Libera Università di Bolzano"], ["Udine", "030129", "Università di Udine"], ["Reggio Emilia", "035033", "Università di Modena e Reggio Emilia (Reggio campus)"], ["Forlì", "040012", "Università di Bologna (Forlì campus)"], ["Rimini", "099014", "Università di Bologna (Rimini campus)"], ["Urbino", "041067", "Università di Urbino Carlo Bo"], ["Macerata", "043023", "Università di Macerata"], ["Pescara", "068028", "Università di Chieti-Pescara"], ["L'Aquila", "066049", "Università dell'Aquila"], ["Lucca", "046017", "IMT School for Advanced Studies"], ["Viterbo", "056059", "Università della Tuscia"], ["Cassino", "060019", "Università di Cassino e del Lazio Meridionale"], ["Capua", "061015", "Università della Campania Luigi Vanvitelli"], ["Benevento", "062008", "Università del Sannio"], ["Campobasso", "070006", "Università del Molise"], ["Foggia", "071024", "Università di Foggia"], ["Potenza", "076063", "Università della Basilicata"], ["Rende", "078102", "Università della Calabria"], ["Catanzaro", "079023", "Università Magna Græcia"], ["Reggio Calabria", "080063", "Università Mediterranea"], ["Messina", "083048", "Università di Messina"], ["Catania", "087015", "Università di Catania"], ["Palermo", "082053", "Università di Palermo"], ["Enna", "086009", "Università Kore di Enna"], ["Cagliari", "092009", "Università di Cagliari"], ["Sassari", "090064", "Università di Sassari"]];
 var mode=$('im-mode'),metric=$('im-metric'),inc=$('im-inc'),inchint=$('im-inchint'),find=$('im-find'),list=$('im-list');
 var LO=[-Infinity,0,10000,15000,26000,55000,75000,120000],HI=[0,10000,15000,26000,55000,75000,120000,Infinity];
 function netOf(R){var lr=((window.__netcalc||{}).lr);if(!(lr>=0))lr=2.5;if(!(R>0))return 0;
@@ -657,10 +658,11 @@ function overlay(){if(!D)return;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,
   [[pin,'#111',2.2],[hover,'#8b2a1e',1.6]].forEach(function(h){if(!h[0])return;ctx.lineWidth=h[2]/scale;ctx.strokeStyle=h[1];
     var sel=h[0];items.forEach(function(it){if(mode.value=='com'?it.dc==sel.key:it.pr==sel.key)ctx.stroke(it.p);});});
   if(!unis.checked)return;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.font='600 11px system-ui,-apple-system,Segoe UI,sans-serif';ctx.lineJoin='round';
-  U.forEach(function(u){var x=(u.x-bb[0])*scale,y=(u.y-bb[1])*scale;ctx.beginPath();ctx.arc(x,y,u.hot?5:3.6,0,7);ctx.fillStyle='#fff';ctx.fill();ctx.lineWidth=1.6;ctx.strokeStyle='#1d1d1d';ctx.stroke();
-    var p=UPOS[u.name]||'r',tw=ctx.measureText(u.name).width,lx=p=='l'?x-7-tw:p=='r'?x+7:x-tw/2,ly=p=='t'?y-8:p=='b'?y+15:y+4;
+  U.forEach(function(u){var x=(u.x-bb[0])*scale,y=(u.y-bb[1])*scale;ctx.beginPath();ctx.arc(x,y,u.hot?5:u.minor?2.6:3.6,0,7);ctx.fillStyle=u.minor?'#f3e3b0':'#fff';ctx.fill();ctx.lineWidth=u.minor?1.1:1.6;ctx.strokeStyle='#1d1d1d';ctx.stroke();
+    if(u.minor&&!u.hot)return;
+    var p=UPOS[u.name]||'r';if(u.minor)p='r';var tw=ctx.measureText(u.name).width,lx=p=='l'?x-7-tw:p=='r'?x+7:x-tw/2,ly=p=='t'?y-8:p=='b'?y+15:y+4;
     ctx.lineWidth=3;ctx.strokeStyle='rgba(255,255,255,.92)';ctx.strokeText(u.name,lx,ly);ctx.fillStyle='#1d1d1d';ctx.fillText(u.name,lx,ly);});}
-function nearUni(ev){if(!unis.checked)return null;var r=cv.getBoundingClientRect(),px=ev.clientX-r.left,py=ev.clientY-r.top,best=null,bd=81;
+function nearUni(ev){if(!unis.checked)return null;var r=cv.getBoundingClientRect(),px=ev.clientX-r.left,py=ev.clientY-r.top,best=null,bd=64;
   U.forEach(function(u){var dx=(u.x-bb[0])*scale-px,dy=(u.y-bb[1])*scale-py,d=dx*dx+dy*dy;if(d<bd){bd=d;best=u;}});return best;}
 function uniHTML(u){return '<div class="imap-uni"><b>'+u.name+'</b>: '+u.uni+'</div>';}
 function sel(a){return a?{key:a.kind=='com'?a.x.code:a.x.pr,a:a}:null;}
@@ -713,7 +715,10 @@ Promise.all([fetch('assets/irpef2024.json').then(function(r){return r.json();}),
     items.push({dc:dc,pr:a.x.pr,p:p,b:b});x0=Math.min(x0,b[0]);y0=Math.min(y0,b[1]);x1=Math.max(x1,b[2]);y1=Math.max(y1,b[3]);});
   var T={};try{T=JSON.parse(document.getElementById('ttdata').textContent).unis||{};}catch(e){}
   var inv={};for(var e in UC)inv[UC[e]]=e;
-  g.c.forEach(function(c){var nm=inv[c[0]];if(nm&&com[c[0]])U.push({name:nm,uni:T[nm]||'',dc:c[0],x:c[4],y:c[5]});});
+  var ux={};UX.forEach(function(e){ux[e[1]]=e;});
+  g.c.forEach(function(c){var nm=inv[c[0]];if(nm&&com[c[0]])U.push({name:nm,uni:T[nm]||'',dc:c[0],x:c[4],y:c[5]});
+    else if(ux[c[0]]&&com[c[0]])U.push({name:ux[c[0]][0],uni:ux[c[0]][2],dc:c[0],x:c[4],y:c[5],minor:true});});
+  U.sort(function(a,b){return (b.minor?1:0)-(a.minor?1:0);});
   var pad=(x1-x0)*0.01;bb=[x0-pad,y0-pad,x1+pad,y1+pad];
   list.innerHTML=opts.sort().map(function(o){return '<option value="'+o.replace(/"/g,'&quot;')+'">';}).join('');
   D=d;$('im-load').style.display='none';fromCalc();draw();
