@@ -7,7 +7,7 @@
   <meta name="description" content="A practical guide to how Italian public universities hire researchers and professors, updated for the 2026 reform that abolished the ASN.">
   <meta property="og:title" content="So You Want an Academic Job in Italy">
   <meta property="og:description" content="A practical guide to how Italian public universities hire researchers and professors, updated for the 2026 reform.">
-  <link rel="stylesheet" href="style.css?v=20261218j">
+  <link rel="stylesheet" href="style.css?v=20261218k">
 </head>
 <body>
   <header>
@@ -243,6 +243,26 @@
         <div class="calc-out" id="nc-out"></div>
         <p class="note">Rough guide only: real payslips depend on your region and comune (surtaxes range from about 1.5% to over 4%), family tax credits, deductions, and how your university spreads withholding over the year. With the researchers' regime the remaining 10% of income is so small that the employee tax credit usually cancels the income tax altogether. Monthly figures divide by 13 payments.</p>
         <p class="note"><b>Child benefit.</b> The <em>assegno unico</em> is a monthly payment from INPS for each child under 21, whatever your job or tax regime, paid on top of salary and not taxed. For 2026 it is €203.80 per child under 18 a month with an ISEE (the family means indicator) up to €17,468, falling linearly to €58.30 at €46,583 and above. There are extras of up to €99.40 a month for each child from the third, up to €34.90 per child when both parents work, and a flat €150 for families with four or more children; children under one get 50% more, which the calculator leaves out. The calculator estimates your ISEE for a two-parent household with no significant savings or property: household income (after social security, minus the employee allowance of up to €3,000 each) divided by the official family-size scale. Savings, a house you own and rent paid all change the real figure, so type your own ISEE if you know it. Income exempt under the researchers' regime still counts towards the ISEE.</p>
+      </div>
+      <h3 id="incmap-h">Where your salary ranks locally</h3>
+      <p>The same salary goes much further in some places than in others, and so does your standing among the neighbours. This map compares an income with what Italian taxpayers actually declared for 2024, comune by comune (or province by province), using the Ministry of Finance's open data on income tax returns. By default it takes the salary from the calculator above, after social security contributions, which is roughly what the returns record as <em>reddito complessivo</em>. You can also type any income.</p>
+      <div class="imap" id="incmap">
+        <div class="imap-ctl">
+          <label>Show <select id="im-mode"><option value="prov">Provinces</option><option value="com">Comuni</option></select></label>
+          <label>Colour by <select id="im-metric"><option value="pct">Where your income ranks (percentile)</option><option value="med">Median declared income</option><option value="mean">Average declared income</option></select></label>
+          <label>Income to compare (€/year) <span class="nc-auto" id="im-inchint">from the calculator</span><input id="im-inc" type="number" min="0" step="1000"></label>
+          <label>Find a place <input id="im-find" list="im-list" placeholder="e.g. Torino, Province of Bologna"></label>
+          <datalist id="im-list"></datalist>
+        </div>
+        <div class="imap-body">
+          <div class="imap-cv"><canvas id="im-cv"></canvas><div class="imap-load" id="im-load">Loading map data…</div></div>
+          <div class="imap-side">
+            <div id="im-legend"></div>
+            <div id="im-info"></div>
+          </div>
+        </div>
+        <div class="tttip" id="im-tip" hidden></div>
+        <p class="note">Source: MEF – Dipartimento delle Finanze, <em>Redditi e principali variabili IRPEF su base comunale</em>, tax year 2024 (published April 2026). The returns count individual taxpayers, including pensioners and part-time workers, not households, and they do not include income taxed separately (for example most rental income under the flat-rate regime) or exempt income. The ministry only publishes the number of taxpayers in eight income bands, so percentiles and medians are estimated by spreading people evenly within each band and fitting a Pareto tail above €120,000; in very small comuni some bands are suppressed for privacy. Boundaries are those of 2021, with later mergers of comuni combined.</p>
       </div>
     </section>
 
@@ -574,6 +594,102 @@ kids.addEventListener('change',render); partner.addEventListener('input',functio
 iseeIn.addEventListener('input',function(){iseeManual=iseeIn.value!=='';render();});
 iseeHint.addEventListener('click',function(){iseeManual=false;render();});
 fillSteps();render();
+})();
+</script>
+<script>
+(function(){
+var host=document.getElementById('incmap'); if(!host) return;
+var $=function(id){return document.getElementById(id);};
+var cv=$('im-cv'),ctx=cv.getContext('2d'),tip=$('im-tip'),info=$('im-info'),leg=$('im-legend');
+var mode=$('im-mode'),metric=$('im-metric'),inc=$('im-inc'),inchint=$('im-inchint'),find=$('im-find'),list=$('im-list');
+var LO=[-Infinity,0,10000,15000,26000,55000,75000,120000],HI=[0,10000,15000,26000,55000,75000,120000,Infinity];
+var D,items=[],com={},prov={},italy,bb,buf=document.createElement('canvas'),bctx=buf.getContext('2d');
+var scale=1,dpr=1,W=0,H=0,hover=null,pin=null,incManual=false,dom=null;
+function contrib(G){return G*(0.088+0.02+0.0035)+Math.max(0,G-56000)*0.01;}
+function eur(x){return '€'+Math.round(x).toLocaleString('en-US');}
+function mk(f,top,tot,n,name,kind,extra){var s=0;for(var k=0;k<8;k++)s+=f[k];var tm=f[7]?top*1000/f[7]:0;
+  return {f:f,s:s,top:top,tot:tot,n:n,alpha:tm>130000?tm/(tm-120000):2.2,name:name,kind:kind,x:extra||{}};}
+function add(a,b){for(var k=0;k<8;k++)a.f[k]+=b.f[k];a.top+=b.top;a.tot+=b.tot;a.n+=b.n;}
+function fin(a){return mk(a.f,a.top,a.tot,a.n,a.name,a.kind,a.x);}
+function cdf(a,y){if(!a.s)return NaN;var below=0;for(var k=0;k<8;k++){if(y>=HI[k]){below+=a.f[k];continue;}
+  if(k==7)below+=a.f[7]*(1-Math.pow(120000/y,a.alpha)); else if(k>0)below+=a.f[k]*(y-LO[k])/(HI[k]-LO[k]); break;} return below/a.s;}
+function quant(a,p){var t=p*a.s,acc=0;for(var k=0;k<8;k++){if(a.f[k]&&acc+a.f[k]>=t){var fr=(t-acc)/a.f[k];if(k==0)return 0;if(k<7)return LO[k]+fr*(HI[k]-LO[k]);return 120000*Math.pow(Math.max(1e-6,1-fr),-1/a.alpha);}acc+=a.f[k];}return NaN;}
+function stats(a){if(!a.st)a.st={med:quant(a,.5),mean:a.n?a.tot*1000/a.n:NaN};return a.st;}
+var PAL=['#fbf6e4','#e4efc5','#a9d3ad','#5fa996','#2d7a73','#14524f','#0b302f'];
+function hex(h){return [parseInt(h.substr(1,2),16),parseInt(h.substr(3,2),16),parseInt(h.substr(5,2),16)];}
+var PALr=PAL.map(hex);
+function colr(t){if(!(t>=0))return '#ddd';t=Math.min(1,Math.max(0,t))*(PAL.length-1);var i=Math.min(PAL.length-2,Math.floor(t)),u=t-i,a=PALr[i],b=PALr[i+1];
+  return 'rgb('+Math.round(a[0]+(b[0]-a[0])*u)+','+Math.round(a[1]+(b[1]-a[1])*u)+','+Math.round(a[2]+(b[2]-a[2])*u)+')';}
+function income(){return +inc.value||0;}
+function area(it){return mode.value=='com'?com[it.dc]:prov[it.pr];}
+function val(a){if(!a)return NaN;var m=metric.value;if(m=='pct')return 100*cdf(a,income());var s=stats(a);return m=='med'?s.med:s.mean;}
+function domain(){var m=metric.value;if(m=='pct')return [0,100];var vs=[],src=mode.value=='com'?com:prov;for(var k in src){var v=val(src[k]);if(v>0)vs.push(v);}vs.sort(function(a,b){return a-b;});
+  return [vs[Math.floor(vs.length*.03)],vs[Math.floor(vs.length*.97)]];}
+function legend(){var d=dom,m=metric.value,g='';for(var i=0;i<=20;i++)g+=colr(i/20)+(i<20?',':'');
+  var lab=m=='pct'?['0','50th','100th']:[eur(d[0]),eur((d[0]+d[1])/2),eur(d[1])];
+  leg.innerHTML='<div class="imap-lt">'+(m=='pct'?'Share of local taxpayers who declare less than '+eur(income()):m=='med'?'Median declared income per taxpayer':'Average declared income per taxpayer')+'</div>'+
+   '<div class="imap-bar" style="background:linear-gradient(90deg,'+g+')"></div><div class="imap-lab"><span>'+lab[0]+'</span><span>'+lab[1]+'</span><span>'+lab[2]+'</span></div>';}
+function draw(){if(!D)return;dom=domain();var w=cv.clientWidth;W=w;H=Math.round(w*(bb[3]-bb[1])/(bb[2]-bb[0]));dpr=window.devicePixelRatio||1;
+  cv.style.height=H+'px';cv.width=buf.width=Math.round(W*dpr);cv.height=buf.height=Math.round(H*dpr);scale=W/(bb[2]-bb[0]);
+  var c=bctx;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,buf.width,buf.height);c.setTransform(scale*dpr,0,0,scale*dpr,-bb[0]*scale*dpr,-bb[1]*scale*dpr);
+  var pm=mode.value=='prov',cache={};c.lineJoin='round';
+  for(var i=0;i<items.length;i++){var it=items[i],a=area(it),key=pm?it.pr:it.dc,v=cache[key];if(v===undefined){v=val(a);cache[key]=v;}
+    var col=v>=0?colr(metric.value=='pct'?v/100:(v-dom[0])/(dom[1]-dom[0])):'#ddd';c.fillStyle=col;c.fill(it.p);
+    c.lineWidth=pm?0.9/scale:0.25/scale;c.strokeStyle=pm?col:'rgba(255,255,255,.55)';c.stroke(it.p);}
+  if(pm){c.lineWidth=0.6/scale;c.strokeStyle='rgba(255,255,255,.9)';for(var k in prov){if(prov[k].edge)c.stroke(prov[k].edge);}}
+  legend();overlay();sideInfo();}
+function overlay(){if(!D)return;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);ctx.drawImage(buf,0,0);
+  ctx.setTransform(scale*dpr,0,0,scale*dpr,-bb[0]*scale*dpr,-bb[1]*scale*dpr);
+  [[pin,'#111',2.2],[hover,'#8b2a1e',1.6]].forEach(function(h){if(!h)return;ctx.lineWidth=h[2]/scale;ctx.strokeStyle=h[1];
+    var sel=h[0];items.forEach(function(it){if(mode.value=='com'?it.dc==sel.key:it.pr==sel.key)ctx.stroke(it.p);});});}
+function sel(a){return a?{key:a.kind=='com'?a.x.code:a.x.pr,a:a}:null;}
+function areaHTML(a,short){var y=income(),p=cdf(a,y),s=stats(a);
+  var title=a.kind=='com'?a.name+' <span class="imap-sub">('+a.x.pr+', '+a.x.reg+')</span>':'Province of '+a.name+' <span class="imap-sub">('+a.x.reg+')</span>';
+  return '<h4>'+title+'</h4>'+
+   '<div class="ttrow cur"><span class="k">Your income</span><span>'+eur(y)+' is above about <b>'+(p>=0?Math.round(100*p):'?')+'%</b> of taxpayers here'+(p>=0.5?' (top '+Math.max(1,Math.round(100*(1-p)))+'%)':'')+'</span></div>'+
+   '<div class="ttrow"><span class="k">Median income</span><span>'+eur(s.med)+'</span></div>'+
+   '<div class="ttrow"><span class="k">Average income</span><span>'+eur(s.mean)+'</span></div>'+
+   '<div class="ttrow"><span class="k">Taxpayers</span><span>'+a.n.toLocaleString('en-US')+'</span></div>'+
+   (short?'':'<div class="ttrow"><span class="k">Above €55,000</span><span>'+(100*(a.f[5]+a.f[6]+a.f[7])/a.s).toFixed(1)+'% of taxpayers</span></div>');}
+function sideInfo(){var h='';if(pin)h+=areaHTML(pin.a)+'<p class="tthint">Click the map elsewhere or clear the search box to release.</p>';
+  h+='<div class="imap-it">'+areaHTML(italy,true).replace('<h4>','<h4 class="imap-ith">')+'</div>';info.innerHTML=h;}
+function pick(ev){var r=cv.getBoundingClientRect(),px=ev.clientX-r.left,py=ev.clientY-r.top,x=px/scale+bb[0],y=py/scale+bb[1];
+  ctx.setTransform(scale*dpr,0,0,scale*dpr,-bb[0]*scale*dpr,-bb[1]*scale*dpr);
+  for(var i=0;i<items.length;i++){var it=items[i],b=it.b;if(x<b[0]||x>b[2]||y<b[1]||y>b[3])continue;if(ctx.isPointInPath(it.p,px*dpr,py*dpr))return area(it);}return null;}
+cv.addEventListener('mousemove',function(ev){if(!D)return;var a=pick(ev),h=sel(a);
+  if((h&&hover&&h.key==hover.key)||(!h&&!hover)){}else{hover=h;overlay();}
+  if(a){tip.innerHTML=areaHTML(a,true);tip.hidden=false;var w=tip.offsetWidth,hh=tip.offsetHeight,x=ev.clientX+14,y=ev.clientY+14;
+    if(x+w>innerWidth-8)x=ev.clientX-w-14;if(y+hh>innerHeight-8)y=Math.max(8,ev.clientY-hh-14);tip.style.left=x+'px';tip.style.top=y+'px';}else tip.hidden=true;});
+cv.addEventListener('mouseleave',function(){hover=null;tip.hidden=true;overlay();});
+cv.addEventListener('click',function(ev){var a=pick(ev),h=sel(a);pin=(h&&pin&&h.key==pin.key)?null:h;find.value=pin?(pin.a.kind=='com'?pin.a.name+' ('+pin.a.x.pr+')':'Province of '+pin.a.name):'';overlay();sideInfo();});
+window.addEventListener('scroll',function(){tip.hidden=true;},{passive:true});
+mode.addEventListener('change',function(){if(pin){var a=pin.a;pin=null;if(mode.value=='prov'&&a.kind=='com')pin=sel(prov[a.x.pr]);}hover=null;draw();});
+metric.addEventListener('change',draw);
+inc.addEventListener('input',function(){incManual=inc.value!=='';inchint.textContent=incManual?'your figure (click to reset)':'from the calculator';draw();});
+inchint.addEventListener('click',function(){incManual=false;inchint.textContent='from the calculator';fromCalc();});
+function fromCalc(g){if(incManual)return;var G=g!=null?g:(+($('nc-gross')||{}).value||0);inc.value=Math.round(G-contrib(G));if(D)draw();}
+document.addEventListener('netcalc',function(e){fromCalc(e.detail.gross);});
+find.addEventListener('change',function(){var v=find.value.trim();if(!v){pin=null;overlay();sideInfo();return;}
+  var m=v.match(/^Province of (.+)$/),a=null;
+  if(m){for(var k in prov)if(prov[k].name.toLowerCase()==m[1].toLowerCase())a=prov[k];if(a&&mode.value!='prov'){mode.value='prov';}}
+  else{var mm=v.match(/^(.*?)\s*\(([A-Z]{2})\)$/),nm=(mm?mm[1]:v).toLowerCase();for(var c in com){var x=com[c];if(x.name.toLowerCase()==nm&&(!mm||x.x.pr==mm[2])){a=x;break;}}
+    if(a&&mode.value!='com')mode.value='com';}
+  if(a){pin=sel(a);hover=null;draw();}});
+var ro=new ResizeObserver(function(){if(D&&Math.abs(cv.clientWidth-W)>2)draw();});ro.observe(cv);
+Promise.all([fetch('assets/irpef2024.json').then(function(r){return r.json();}),fetch('projects/pendolarismo-istat/geo2021.json').then(function(r){return r.json();})]).then(function(res){
+  var d=res[0],g=res[1],opts=[];italy={f:[0,0,0,0,0,0,0,0],top:0,tot:0,n:0,name:'Italy',kind:'it'};
+  d.c.forEach(function(r){var a=mk(r[4],r[5],r[6],r[7],r[1],'com',{code:r[0],pr:r[2],reg:r[3]});com[r[0]]=a;opts.push(r[1]+' ('+r[2]+')');
+    if(!prov[r[2]])prov[r[2]]={f:[0,0,0,0,0,0,0,0],top:0,tot:0,n:0,name:d.prov[r[2]],kind:'prov',x:{pr:r[2],reg:r[3]}};add(prov[r[2]],a);add(italy,a);});
+  for(var k in prov){prov[k]=fin(prov[k]);opts.push('Province of '+prov[k].name);}italy=fin(italy);
+  var x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  g.c.forEach(function(c){var dc=d.alias[c[0]]||c[0],a=com[dc];if(!a)return;var p=new Path2D(),b=[1e9,1e9,-1e9,-1e9];
+    c[6].forEach(function(r){var x=r[0],y=r[1];p.moveTo(x,y);b[0]=Math.min(b[0],x);b[1]=Math.min(b[1],y);b[2]=Math.max(b[2],x);b[3]=Math.max(b[3],y);
+      for(var j=2;j<r.length;j+=2){x+=r[j];y+=r[j+1];p.lineTo(x,y);if(x<b[0])b[0]=x;if(x>b[2])b[2]=x;if(y<b[1])b[1]=y;if(y>b[3])b[3]=y;}p.closePath();});
+    items.push({dc:dc,pr:a.x.pr,p:p,b:b});x0=Math.min(x0,b[0]);y0=Math.min(y0,b[1]);x1=Math.max(x1,b[2]);y1=Math.max(y1,b[3]);});
+  var pad=(x1-x0)*0.01;bb=[x0-pad,y0-pad,x1+pad,y1+pad];
+  list.innerHTML=opts.sort().map(function(o){return '<option value="'+o.replace(/"/g,'&quot;')+'">';}).join('');
+  D=d;$('im-load').style.display='none';fromCalc();draw();
+}).catch(function(e){$('im-load').textContent='Could not load the map data ('+e.message+').';});
 })();
 </script>
 </body>
