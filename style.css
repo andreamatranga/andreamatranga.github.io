@@ -152,3 +152,9 @@ table.paytab td:nth-child(2),table.paytab td:nth-child(3){white-space:nowrap;fon
 .imap-uni{font-size:12.5px;padding:2px 0 6px;margin-bottom:4px;border-bottom:1px solid #eee;max-width:260px}
 dl.faq dt{font-weight:700;margin-top:1.1em}
 dl.faq dd{margin:.3em 0 0 0}
+.entry{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:1.2em 0 1em}
+.entry a{display:block;padding:12px 14px;border:1px solid #e3ddd0;border-radius:8px;background:#fbf8f1;text-decoration:none;color:inherit}
+.entry a:hover{border-color:#b9ab8a;background:#f6f0e2}
+.entry b{display:block;font-size:1.02em;margin-bottom:3px;color:#7a2418}
+.entry span{display:block;font:13px/1.4 system-ui,-apple-system,Segoe UI,sans-serif;color:#555}
+@media (max-width:560px){.entry{grid-template-columns:1fr}}
