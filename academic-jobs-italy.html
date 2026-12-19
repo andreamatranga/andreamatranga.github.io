@@ -10,7 +10,7 @@
   <link rel="icon" href="assets/favicon-italy.svg" type="image/svg+xml">
   <link rel="icon" href="assets/favicon-italy-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="assets/favicon-italy-180.png">
-  <link rel="stylesheet" href="style.css?v=20261219e">
+  <link rel="stylesheet" href="style.css?v=20261219f">
 </head>
 <body class="guide">
   <header>
@@ -292,13 +292,13 @@
       <h3 id="incmap-h">Where your salary ranks locally</h3>
       <p>The same salary goes much further in some places than in others, and so does your standing among the neighbours. This map compares an income with what Italian taxpayers actually declared for 2024, comune by comune (or province by province), using the Ministry of Finance's open data on income tax returns.</p>
       <p><strong>The short version: with the researchers' tax regime, even an entry-level academic salary puts you near the top of the local income distribution almost anywhere in Italy.</strong> A tenure-track researcher on the base salary takes home about €35,700 a year under the regime, the same as someone taxed normally on about €51,000 of income. That is more than at least 86% of taxpayers declare in every province, Milan included, and more than 90% in all but a handful of them; nationally it is the top 7%. Even without the regime, the same salary is above about 82% of Italian taxpayers. If your partner can also work, your household will usually be comfortably off by local standards. The big caveat is housing: in Milan, and to a lesser extent Rome, Bologna and Florence, rents take a much larger share of an academic salary than elsewhere, and the map does not capture that.</p>
-      <p>By default the map makes exactly this comparison: it takes the salary from the <a href="#calc">calculator above</a> and converts it to the pre-tax income (after social security, roughly what the returns record as <em>reddito complessivo</em>) that would give the same take-home pay under normal taxation. Switch "Tax treatment" to compare without the regime, or type any income. The panel also compares take-home pay directly: yours, from the calculator, against an estimate of what the median local taxpayer keeps after income tax and surtaxes (assuming they are taxed as an employee). The researcher's €35,700 compares with about €19,600 for the median taxpayer in Italy as a whole (1.8 times as much), €22,200 in the province of Milan (1.6 times) and €13,000 in Crotone (2.7 times). The dots mark the universities with an economics department, including all the cities in the <a href="#twobody">travel-time table</a>; hover over one to see which universities are there.</p>
+      <p>By default the map takes your take-home pay from the <a href="#calc">calculator above</a> (click "from the calculator" to refresh it), with or without the researchers' regime depending on "Tax treatment", or you can type any take-home figure. It then works out the pre-tax income (after social security, roughly what the returns record as <em>reddito complessivo</em>) that would leave someone taxed normally with the same take-home pay, and ranks that against what local taxpayers declared. The panel also compares your take-home pay directly with an estimate of what the median local taxpayer keeps after income tax and surtaxes (assuming they are taxed as an employee). The researcher's €35,700 compares with about €19,600 for the median taxpayer in Italy as a whole (1.8 times as much), €22,200 in the province of Milan (1.6 times) and €13,000 in Crotone (2.7 times). The dots mark the universities with an economics department, including all the cities in the <a href="#twobody">travel-time table</a>; hover over one to see which universities are there.</p>
       <div class="imap" id="incmap">
         <div class="imap-ctl">
           <label>Show <select id="im-mode"><option value="prov">Provinces</option><option value="com">Comuni</option></select></label>
           <label>Colour by <select id="im-metric"><option value="pct">Where your income ranks (percentile)</option><option value="med">Median declared income</option><option value="mean">Average declared income</option><option value="mnet">Median take-home pay (estimated)</option></select></label>
           <label>Tax treatment <select id="im-reg"><option value="ri">With the researchers' regime (equivalent income)</option><option value="std">Standard taxation</option></select></label>
-          <label>Income to compare (€/year) <a href="#calc" class="nc-auto" id="im-inchint">from the calculator</a><input id="im-inc" type="number" min="0" step="1000"></label>
+          <label>Your take-home pay (€/year) <a href="#calc" class="nc-auto" id="im-inchint">from the calculator</a><input id="im-inc" type="number" min="0" step="500"></label>
           <label>Find a place <input id="im-find" list="im-list" placeholder="e.g. Torino (TO)"></label>
           <label class="imap-chk"><input type="checkbox" id="im-unis" checked> Universities</label>
           <datalist id="im-list"></datalist>
@@ -693,7 +693,7 @@ function netOf(R){var lr=((window.__netcalc||{}).lr);if(!(lr>=0))lr=2.5;if(!(R>0
   var d=R<=15000?1955:R<=28000?1910+1190*(28000-R)/13000:R<=50000?1910*(50000-R)/22000:0;if(R>25000&&R<=35000)d+=65;
   var w=R>20000&&R<=32000?1000:R>32000&&R<=40000?1000*(40000-R)/8000:0,bonus=R<=8500?R*.071:R<=15000?R*.053:R<=20000?R*.048:0;
   var tx=Math.max(0,t-d-w);return R-tx-(tx>0?R*lr/100:0)+bonus;}
-function myNet(){var c=window.__netcalc;if(!incManual&&c)return reg.value=='ri'?c.netRi:c.netStd;return netOf(income());}
+function myNet(){return takeHome();}
 var D,items=[],com={},prov={},italy,bb,buf=document.createElement('canvas'),bctx=buf.getContext('2d');
 var scale=1,dpr=1,W=0,H=0,hover=null,pin=null,incManual=false,dom=null;
 function contrib(G){return G*(0.088+0.02+0.0035)+Math.max(0,G-56000)*0.01;}
@@ -715,14 +715,16 @@ function hex(h){return [parseInt(h.substr(1,2),16),parseInt(h.substr(3,2),16),pa
 var PALr=PAL.map(hex);
 function colr(t){if(isNaN(t))return '#ddd';t=Math.min(1,Math.max(0,t))*(PAL.length-1);var i=Math.min(PAL.length-2,Math.floor(t)),u=t-i,a=PALr[i],b=PALr[i+1];
   return 'rgb('+Math.round(a[0]+(b[0]-a[0])*u)+','+Math.round(a[1]+(b[1]-a[1])*u)+','+Math.round(a[2]+(b[2]-a[2])*u)+')';}
-function income(){return +inc.value||0;}
+var _inv={};function invNet(n){if(!(n>0))return 0;var k=Math.round(n);if(_inv[k]!=null)return _inv[k];var lo=0,hi=Math.max(1000,4*n);for(var i=0;i<60;i++){var m=(lo+hi)/2;if(netOf(m)<n)lo=m;else hi=m;}return _inv[k]=(lo+hi)/2;}
+function takeHome(){return +inc.value||0;}
+function income(){return invNet(takeHome());}
 function area(it){return mode.value=='com'?com[it.dc]:prov[it.pr];}
 function val(a){if(!a)return NaN;var m=metric.value;if(m=='pct')return 100*cdf(a,income());var s=stats(a);return m=='med'?s.med:m=='mnet'?netOf(s.med):s.mean;}
 function domain(){var m=metric.value;var vs=[],src=mode.value=='com'?com:prov;for(var k in src){var v=val(src[k]);if(v>0)vs.push(v);}vs.sort(function(a,b){return a-b;});
   return [vs[Math.floor(vs.length*.03)],vs[Math.floor(vs.length*.97)]];}
 function legend(){var d=dom,m=metric.value,g='';for(var i=0;i<=20;i++)g+=colr(i/20)+(i<20?',':'');
   var ord=function(x){return Math.round(x)+'%';};var lab=m=='pct'?[ord(d[0]),ord((d[0]+d[1])/2),ord(d[1])]:[eur(d[0]),eur((d[0]+d[1])/2),eur(d[1])];
-  leg.innerHTML='<div class="imap-lt">'+(m=='pct'?'Your local percentile: share of taxpayers who declare less than '+eur(income()):m=='med'?'Median declared income per taxpayer':m=='mnet'?'Estimated take-home pay of the median taxpayer':'Average declared income per taxpayer')+'</div>'+
+  leg.innerHTML='<div class="imap-lt">'+(m=='pct'?'Your local percentile: share of taxpayers who take home less than '+eur(takeHome())+' (declared income below about '+eur(income())+')':m=='med'?'Median declared income per taxpayer':m=='mnet'?'Estimated take-home pay of the median taxpayer':'Average declared income per taxpayer')+'</div>'+
    '<div class="imap-bar" style="background:linear-gradient(90deg,'+g+')"></div><div class="imap-lab"><span>'+lab[0]+'</span><span>'+lab[1]+'</span><span>'+lab[2]+'</span></div>';}
 function draw(){if(!D)return;dom=domain();var w=cv.clientWidth;W=w;H=Math.round(w*(bb[3]-bb[1])/(bb[2]-bb[0]));dpr=window.devicePixelRatio||1;
   cv.style.height=H+'px';cv.width=buf.width=Math.round(W*dpr);cv.height=buf.height=Math.round(H*dpr);scale=W/(bb[2]-bb[0]);
@@ -755,7 +757,7 @@ function sel(a){return a?{key:a.kind=='com'?a.x.code:a.x.pr,a:a}:null;}
 function areaHTML(a,short){var y=income(),p=cdf(a,y),s=stats(a);
   var title=a.kind=='it'?'All of Italy':a.kind=='com'?a.name+' <span class="imap-sub">('+a.x.pr+', '+a.x.reg+')</span>':'Province of '+a.name+' <span class="imap-sub">('+a.x.reg+')</span>';
   return '<h4>'+title+'</h4>'+
-   '<div class="ttrow cur"><span class="k">Your income</span><span>'+eur(y)+' is above about <b>'+(p>=0?Math.round(100*p):'?')+'%</b> of taxpayers here'+(p>=0.5?' (top '+Math.max(1,Math.round(100*(1-p)))+'%)':'')+'</span></div>'+
+   '<div class="ttrow cur"><span class="k">You</span><span>'+eur(takeHome())+' take-home (like '+eur(y)+' before tax) is above about <b>'+(p>=0?Math.round(100*p):'?')+'%</b> of taxpayers here'+(p>=0.5?' (top '+Math.max(1,Math.round(100*(1-p)))+'%)':'')+'</span></div>'+
    '<div class="ttrow"><span class="k">Median income</span><span>'+eur(s.med)+'</span></div>'+
    '<div class="ttrow"><span class="k">Take-home</span><span>median taxpayer ≈ '+eur(netOf(s.med))+'; you '+eur(myNet())+' (<b>'+(myNet()/netOf(s.med)).toFixed(1)+'×</b>)</span></div>'+
    '<div class="ttrow"><span class="k">Average income</span><span>'+eur(s.mean)+'</span></div>'+
@@ -776,9 +778,9 @@ cv.addEventListener('click',function(ev){var a=pick(ev),h=sel(a);pin=(h&&pin&&h.
 window.addEventListener('scroll',function(){tip.hidden=true;},{passive:true});
 mode.addEventListener('change',function(){if(pin){var a=pin.a;pin=null;if(mode.value=='prov'&&a.kind=='com')pin=sel(prov[a.x.pr]);}hover=null;draw();});
 metric.addEventListener('change',draw);
-inc.addEventListener('input',function(){incManual=inc.value!=='';inchint.textContent=incManual?'your figure (click to reset)':'from the calculator';draw();});
-inchint.addEventListener('click',function(e){e.preventDefault();if(incManual){incManual=false;inchint.textContent='from the calculator';fromCalc();}else{document.getElementById('calc').scrollIntoView({behavior:'smooth',block:'start'});}});
-function fromCalc(){if(incManual)return;var c=window.__netcalc;if(c)inc.value=Math.round(reg.value=='ri'?c.eq:c.inc);else{var G=+($('nc-gross')||{}).value||0;inc.value=Math.round(G-contrib(G));}if(D)draw();}
+inc.addEventListener('input',function(){incManual=inc.value!=='';inchint.textContent=incManual?'your figure (click to use the calculator)':'from the calculator';draw();});
+inchint.addEventListener('click',function(e){e.preventDefault();incManual=false;inchint.textContent='from the calculator';fromCalc();inc.classList.remove('flash');void inc.offsetWidth;inc.classList.add('flash');});
+function fromCalc(){if(incManual)return;var c=window.__netcalc;if(c)inc.value=Math.round(reg.value=='ri'?c.netRi:c.netStd);if(D)draw();}
 document.addEventListener('netcalc',function(){fromCalc();});
 reg.addEventListener('change',function(){incManual=false;inchint.textContent='from the calculator';fromCalc();});
 unis.addEventListener('change',overlay);
