@@ -10,7 +10,7 @@
   <link rel="icon" href="assets/favicon-italy.svg" type="image/svg+xml">
   <link rel="icon" href="assets/favicon-italy-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="assets/favicon-italy-180.png">
-  <link rel="stylesheet" href="style.css?v=20261219b">
+  <link rel="stylesheet" href="style.css?v=20261219c">
 </head>
 <body class="guide">
   <header>
@@ -264,7 +264,7 @@
       </table>
       <p class="note">Source: the 2026 salary tables published by Italian universities (for example Bergamo and Palermo), applying the DPCM of 13 July 2026. Part-time (<em>tempo definito</em>) posts pay less. On top of the salary there can be extra pay for teaching beyond the required load, for administrative roles, for directing master's programmes or summer schools, from research grants, and in some departments from bonuses for recent publications (see <a href="#eoi">expressions of interest</a>).</p>
 
-      <h3>Net salary calculator</h3>
+      <h3 id="calc">Net salary calculator</h3>
       <p>An approximate calculator for an employee of an Italian public university in 2026, with and without the researchers' tax regime described <a href="#tax">above</a>. It deducts the employee's social security contributions (about 11% of gross: 8.8% pension, about 2% for the end-of-service payment, 0.35% for the public employees' credit fund, plus 1% on pay above about €56,000), then national income tax (IRPEF: 23% up to €28,000, 33% up to €50,000, 43% above) with the standard employee tax credit and the 2025–26 tax-wedge credit, and finally the regional and municipal surtaxes.</p>
       <div class="calc" id="netcalc">
         <div class="calc-in">
@@ -292,13 +292,13 @@
       <h3 id="incmap-h">Where your salary ranks locally</h3>
       <p>The same salary goes much further in some places than in others, and so does your standing among the neighbours. This map compares an income with what Italian taxpayers actually declared for 2024, comune by comune (or province by province), using the Ministry of Finance's open data on income tax returns.</p>
       <p><strong>The short version: with the researchers' tax regime, even an entry-level academic salary puts you near the top of the local income distribution almost anywhere in Italy.</strong> A tenure-track researcher on the base salary takes home about €35,700 a year under the regime, the same as someone taxed normally on about €51,000 of income. That is more than at least 86% of taxpayers declare in every province, Milan included, and more than 90% in all but a handful of them; nationally it is the top 7%. Even without the regime, the same salary is above about 82% of Italian taxpayers. If your partner can also work, your household will usually be comfortably off by local standards. The big caveat is housing: in Milan, and to a lesser extent Rome, Bologna and Florence, rents take a much larger share of an academic salary than elsewhere, and the map does not capture that.</p>
-      <p>By default the map makes exactly this comparison: it takes the salary from the calculator above and converts it to the pre-tax income (after social security, roughly what the returns record as <em>reddito complessivo</em>) that would give the same take-home pay under normal taxation. Switch "Tax treatment" to compare without the regime, or type any income. The panel also compares take-home pay directly: yours, from the calculator, against an estimate of what the median local taxpayer keeps after income tax and surtaxes (assuming they are taxed as an employee). The researcher's €35,700 compares with about €19,600 for the median taxpayer in Italy as a whole (1.8 times as much), €22,200 in the province of Milan (1.6 times) and €13,000 in Crotone (2.7 times). The dots mark the universities with an economics department, including all the cities in the <a href="#twobody">travel-time table</a>; hover over one to see which universities are there.</p>
+      <p>By default the map makes exactly this comparison: it takes the salary from the <a href="#calc">calculator above</a> and converts it to the pre-tax income (after social security, roughly what the returns record as <em>reddito complessivo</em>) that would give the same take-home pay under normal taxation. Switch "Tax treatment" to compare without the regime, or type any income. The panel also compares take-home pay directly: yours, from the calculator, against an estimate of what the median local taxpayer keeps after income tax and surtaxes (assuming they are taxed as an employee). The researcher's €35,700 compares with about €19,600 for the median taxpayer in Italy as a whole (1.8 times as much), €22,200 in the province of Milan (1.6 times) and €13,000 in Crotone (2.7 times). The dots mark the universities with an economics department, including all the cities in the <a href="#twobody">travel-time table</a>; hover over one to see which universities are there.</p>
       <div class="imap" id="incmap">
         <div class="imap-ctl">
           <label>Show <select id="im-mode"><option value="prov">Provinces</option><option value="com">Comuni</option></select></label>
           <label>Colour by <select id="im-metric"><option value="pct">Where your income ranks (percentile)</option><option value="med">Median declared income</option><option value="mean">Average declared income</option><option value="mnet">Median take-home pay (estimated)</option></select></label>
           <label>Tax treatment <select id="im-reg"><option value="ri">With the researchers' regime (equivalent income)</option><option value="std">Standard taxation</option></select></label>
-          <label>Income to compare (€/year) <span class="nc-auto" id="im-inchint">from the calculator</span><input id="im-inc" type="number" min="0" step="1000"></label>
+          <label>Income to compare (€/year) <a href="#calc" class="nc-auto" id="im-inchint">from the calculator</a><input id="im-inc" type="number" min="0" step="1000"></label>
           <label>Find a place <input id="im-find" list="im-list" placeholder="e.g. Torino (TO)"></label>
           <label class="imap-chk"><input type="checkbox" id="im-unis" checked> Universities</label>
           <datalist id="im-list"></datalist>
@@ -777,7 +777,7 @@ window.addEventListener('scroll',function(){tip.hidden=true;},{passive:true});
 mode.addEventListener('change',function(){if(pin){var a=pin.a;pin=null;if(mode.value=='prov'&&a.kind=='com')pin=sel(prov[a.x.pr]);}hover=null;draw();});
 metric.addEventListener('change',draw);
 inc.addEventListener('input',function(){incManual=inc.value!=='';inchint.textContent=incManual?'your figure (click to reset)':'from the calculator';draw();});
-inchint.addEventListener('click',function(){incManual=false;inchint.textContent='from the calculator';fromCalc();});
+inchint.addEventListener('click',function(e){e.preventDefault();if(incManual){incManual=false;inchint.textContent='from the calculator';fromCalc();}else{document.getElementById('calc').scrollIntoView({behavior:'smooth',block:'start'});}});
 function fromCalc(){if(incManual)return;var c=window.__netcalc;if(c)inc.value=Math.round(reg.value=='ri'?c.eq:c.inc);else{var G=+($('nc-gross')||{}).value||0;inc.value=Math.round(G-contrib(G));}if(D)draw();}
 document.addEventListener('netcalc',function(){fromCalc();});
 reg.addEventListener('change',function(){incManual=false;inchint.textContent='from the calculator';fromCalc();});

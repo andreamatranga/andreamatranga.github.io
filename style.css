@@ -170,3 +170,4 @@ dl.faq dd{margin:.3em 0 0 0}
  .sidenav a:hover{color:var(--accent)}
  .sidenav a.on{color:var(--accent);border-left-color:var(--accent);font-weight:600}
 }
+a.nc-auto{text-decoration:underline;text-underline-offset:2px}
