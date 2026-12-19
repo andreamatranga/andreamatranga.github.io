@@ -10,9 +10,9 @@
   <link rel="icon" href="assets/favicon-italy.svg" type="image/svg+xml">
   <link rel="icon" href="assets/favicon-italy-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="assets/favicon-italy-180.png">
-  <link rel="stylesheet" href="style.css?v=20261219a">
+  <link rel="stylesheet" href="style.css?v=20261219b">
 </head>
-<body>
+<body class="guide">
   <header>
     <a class="name" href="index.html">Andrea Matranga</a>
     <nav>
@@ -810,6 +810,15 @@ Promise.all([fetch('assets/irpef2024.json').then(function(r){return r.json();}),
   D=d;$('im-load').style.display='none';fromCalc();draw();
 }).catch(function(e){$('im-load').textContent='Could not load the map data ('+e.message+').';});
 })();
+</script>
+<aside class="sidenav" id="sidenav" aria-label="Sections"></aside>
+<script>
+(function(){var toc=document.querySelector('nav.toc'),sn=document.getElementById('sidenav');if(!toc||!sn)return;
+  var links=[].slice.call(toc.querySelectorAll('a'));sn.innerHTML='<div class="sn-t">On this page</div>'+links.map(function(a){return '<a href="'+a.getAttribute('href')+'">'+a.textContent+'</a>';}).join('');
+  var items=[].slice.call(sn.querySelectorAll('a')).map(function(a){return {a:a,s:document.querySelector(a.getAttribute('href'))};}).filter(function(x){return x.s;});
+  var tick=false;function spy(){tick=false;var cur=null;for(var i=0;i<items.length;i++){if(items[i].s.getBoundingClientRect().top<140)cur=items[i];}
+    items.forEach(function(x){x.a.classList.toggle('on',x===cur);});}
+  window.addEventListener('scroll',function(){if(!tick){tick=true;requestAnimationFrame(spy);}},{passive:true});spy();})();
 </script>
 </body>
 </html>
