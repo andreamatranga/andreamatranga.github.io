@@ -614,6 +614,7 @@ render();
   </main>
   <footer>
     <a href="mailto:andreamatranga@gmail.com">andreamatranga@gmail.com</a> · <a href="http://es.linkedin.com/pub/andrea-matranga/4/809/644">LinkedIn</a>
+      <div class="privacy-note">Visits are counted anonymously: no cookies, no personal data.</div>
   </footer>
 
 <script>
@@ -822,5 +823,6 @@ Promise.all([fetch('assets/irpef2024.json').then(function(r){return r.json();}),
     items.forEach(function(x){x.a.classList.toggle('on',x===cur);});}
   window.addEventListener('scroll',function(){if(!tick){tick=true;requestAnimationFrame(spy);}},{passive:true});spy();})();
 </script>
+<script src="assets/count.js" defer></script>
 </body>
 </html>

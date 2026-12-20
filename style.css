@@ -178,3 +178,4 @@ a.nc-auto{text-decoration:underline;text-underline-offset:2px}
 .ttaxes table{grid-column:2;grid-row:2}
 @keyframes imflash{from{background:#d9ecc4}to{background:#fff}}
 #im-inc.flash{animation:imflash 1s ease-out}
+.privacy-note{font:12px/1.4 system-ui,-apple-system,sans-serif;color:var(--muted);margin-top:6px}

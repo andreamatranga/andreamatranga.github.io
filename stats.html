@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Site statistics</title>
+<link rel="stylesheet" href="style.css?v=20261220a">
+<style>
+  table.st{border-collapse:collapse;width:100%;font:14px/1.4 system-ui,-apple-system,Segoe UI,sans-serif;margin:.6em 0 1.6em}
+  table.st th,table.st td{padding:5px 8px;border-bottom:1px solid var(--rule);text-align:right}
+  table.st th:first-child,table.st td:first-child{text-align:left}
+  table.st th{font-weight:600;color:var(--muted)}
+  .bar{display:inline-block;height:9px;background:#3f8f7f;border-radius:2px;vertical-align:middle;margin-right:6px}
+  #status{font:13px system-ui,sans-serif;color:var(--muted)}
+</style>
+</head>
+<body>
+<header><a class="name" href="index.html">Andrea Matranga</a></header>
+<main>
+  <h1>Site statistics</h1>
+  <p id="status">Loading…</p>
+  <h2>Pages</h2>
+  <table class="st" id="pages"><thead><tr><th>Page</th><th>This month</th><th>Last month</th><th>All time</th></tr></thead><tbody></tbody></table>
+  <h2>Page views by month (whole site)</h2>
+  <table class="st" id="months"><thead><tr><th>Month</th><th>Views</th><th></th></tr></thead><tbody></tbody></table>
+  <h2>Where visitors came from</h2>
+  <table class="st" id="refs"><thead><tr><th>Source</th><th>This month</th><th>Last month</th></tr></thead><tbody></tbody></table>
+  <p class="note">Counts are page views (not unique visitors), recorded with no cookies or personal data; visitors with Do Not Track or Global Privacy Control switched on, and automated browsers, are not counted. Counting started on 20 December 2026. Counters expire if a page goes six months without a view.</p>
+</main>
+<script>
+(function(){
+var B='https://abacus.jasoncameron.dev/get/andreamatranga.github.io/';
+var pages=[['home','Home'],['research','Research'],['cv','CV'],['contact','Contact'],['gis-data-sources','GIS Data Sources'],['fun-projects','Fun Projects'],['academic-jobs-italy','Jobs in Italy'],['riffle-counter','Riffle counter'],['projects.wild-field','The Wild Field'],['projects.the-band','The Band'],['projects.pendolarismo-istat','Pendolarismo ISTAT'],['projects.siege-arithmetic','Siege Arithmetic'],['projects.foochow-to-the-downs','Foochow to the Downs'],['projects.painters-gamut',"The Painter's Gamut"]];
+var refs=['direct','internal','google','bing','duckduckgo','linkedin','x','bluesky','facebook','reddit','econjobmarket','github','ai','other'];
+function mon(k){var d=new Date();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()-k);return d.getUTCFullYear()+'-'+('0'+(d.getUTCMonth()+1)).slice(-2);}
+var m0=mon(0),m1=mon(1),q=[],done=0,total=0;
+function get(k,cb){q.push([k,cb]);total++;}
+function pump(){var it=q.shift();if(!it){document.getElementById('status').textContent='Updated '+new Date().toLocaleString();return;}
+  fetch(B+it[0],{credentials:'omit'}).then(function(r){return r.ok?r.json():{value:0};}).then(function(j){it[1](+j.value||0);},function(){it[1](NaN);})
+  .then(function(){done++;document.getElementById('status').textContent='Loading… '+done+' of '+total;setTimeout(pump,360);});}
+function fmt(v){return isNaN(v)?'?':v.toLocaleString('en');}
+var pb=document.querySelector('#pages tbody');
+pages.forEach(function(p){var tr=document.createElement('tr');tr.innerHTML='<td>'+p[1]+'</td><td>…</td><td>…</td><td>…</td>';pb.appendChild(tr);
+  [p[0]+'.'+m0,p[0]+'.'+m1,p[0]].forEach(function(k,i){get(k,function(v){tr.children[i+1].textContent=fmt(v);});});});
+var mb=document.querySelector('#months tbody'),mv=[];
+for(var i=0;i<6;i++)(function(i){var tr=document.createElement('tr'),m=mon(i);tr.innerHTML='<td>'+m+'</td><td>…</td><td></td>';mb.appendChild(tr);
+  get('all.'+m,function(v){mv[i]=v;tr.children[1].textContent=fmt(v);var mx=Math.max.apply(null,mv.filter(function(x){return x>0;}).concat([1]));
+    [].forEach.call(mb.children,function(row,j){var x=mv[j]||0;row.children[2].innerHTML='<span class="bar" style="width:'+Math.round(160*x/mx)+'px"></span>';});});})(i);
+var rb=document.querySelector('#refs tbody');
+refs.forEach(function(r){var tr=document.createElement('tr');tr.innerHTML='<td>'+r+'</td><td>…</td><td>…</td>';rb.appendChild(tr);
+  ['ref.'+r+'.'+m0,'ref.'+r+'.'+m1].forEach(function(k,i){get(k,function(v){tr.children[i+1].textContent=fmt(v);});});});
+pump();
+})();
+</script>
+</body>
+</html>
