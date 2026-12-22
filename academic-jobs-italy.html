@@ -10,7 +10,7 @@
   <link rel="icon" href="assets/favicon-italy.svg" type="image/svg+xml">
   <link rel="icon" href="assets/favicon-italy-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="assets/favicon-italy-180.png">
-  <link rel="stylesheet" href="style.css?v=20261219f">
+  <link rel="stylesheet" href="style.css?v=20261222a">
 </head>
 <body class="guide">
   <header>
@@ -57,6 +57,7 @@
       <a href="#kids">Children and schools</a> ·
       <a href="#twobody">Two-body problems</a> ·
       <a href="#tips">Practical advice</a>
+      · <a href="#openings">Current openings</a>
     </nav>
 
     <section id="plan">
@@ -588,6 +589,32 @@ render();
       <p>If you are thinking about coming to Italy and want to talk it through, <a href="contact.html">get in touch</a>.</p>
     </section>
 
+
+    <section id="openings">
+      <h2>Current openings</h2>
+      <p>Open economics posts at Italian universities: tenure-track and professor calls, plus postdocs, sorted by deadline. Click a city on the map to filter, and star posts to keep track of them (stars are saved only in your browser).</p>
+      <p class="note" id="op-checked"></p>
+      <div class="op-bar">
+        <div class="op-chips" role="group" aria-label="Position type">
+          <button class="op-chip" data-k="all" aria-pressed="true">All</button>
+          <button class="op-chip" data-k="faculty" aria-pressed="false">Faculty</button>
+          <button class="op-chip" data-k="postdoc" aria-pressed="false">Postdoc</button>
+          <button class="op-chip" data-k="star" aria-pressed="false">Starred</button>
+        </div>
+        <select id="op-sec" aria-label="Sector"><option value="">All sectors</option></select>
+        <input id="op-q" type="search" placeholder="Search university, topic, city" aria-label="Search openings">
+        <label class="op-tog"><input type="checkbox" id="op-closed"> Show closed</label>
+      </div>
+      <div class="op-grid">
+        <div class="op-map">
+          <svg viewBox="0 0 1003 1200" role="img" aria-label="Map of Italy with a circle on each city that has open posts"><g transform="scale(0.7431,1)"><path class="op-it" d="M152,147L155,150L163,152L183,149L195,146L204,142L209,143L229,148L235,145L249,138L252,135L262,124L263,121L258,114L259,113L273,106L280,100L287,95L292,95L294,97L294,100L294,112L296,115L307,124L314,129L332,132L333,134L328,140L339,148L340,154L346,157L352,155L355,152L352,147L350,142L350,138L352,135L357,130L370,118L375,111L376,101L376,92L380,90L390,92L393,92L394,97L398,105L403,109L408,110L414,110L429,105L438,103L444,104L447,107L454,116L458,117L463,116L465,115L463,111L461,104L458,98L455,95L454,92L456,85L459,80L464,79L470,78L477,83L486,85L493,85L494,82L494,78L490,74L491,66L495,53L498,54L508,55L519,55L526,61L533,62L543,63L549,62L553,60L556,54L563,46L574,42L593,42L603,40L613,40L620,42L627,41L647,36L667,32L670,32L670,34L667,37L663,41L666,46L677,56L683,64L689,70L698,73L710,75L720,75L731,77L767,83L785,84L799,84L820,88L818,94L814,95L806,99L798,103L790,108L788,114L790,117L792,119L795,118L799,118L805,120L813,122L814,124L812,127L805,131L799,136L798,139L799,141L801,143L810,142L811,144L807,157L808,159L816,161L822,164L833,172L838,179L834,181L828,182L822,181L828,177L813,163L806,163L797,169L771,163L766,165L762,170L753,176L740,179L726,186L711,190L700,194L693,193L704,186L699,185L685,191L677,195L675,203L672,216L679,219L689,236L702,243L700,250L697,255L689,260L682,257L678,257L675,268L681,297L690,318L699,326L719,341L741,348L780,371L801,379L806,383L819,401L830,422L842,455L851,471L868,489L904,516L937,535L967,547L991,549L1046,546L1056,547L1067,550L1069,559L1065,564L1053,570L1041,578L1040,589L1051,596L1105,617L1160,634L1177,642L1197,656L1246,675L1253,684L1283,703L1296,718L1298,730L1292,741L1289,750L1284,758L1272,755L1258,746L1237,712L1198,709L1190,706L1176,700L1175,696L1171,691L1168,690L1153,689L1143,694L1131,707L1117,726L1103,754L1102,765L1110,776L1132,782L1150,792L1161,802L1162,826L1167,840L1160,848L1145,846L1126,851L1112,860L1106,868L1107,891L1104,899L1078,915L1064,931L1061,938L1056,946L1022,946L1015,937L1014,922L1020,914L1032,910L1040,892L1038,879L1043,873L1047,869L1057,866L1070,864L1071,846L1061,838L1057,826L1052,805L1035,777L1026,753L1019,741L1009,735L989,735L979,733L945,716L943,713L943,709L949,702L945,693L941,684L934,677L927,673L911,676L906,677L896,677L888,680L884,680L896,667L893,664L881,659L865,658L860,657L857,661L855,659L855,653L836,627L823,616L817,614L806,617L786,612L775,611L769,612L759,616L754,613L752,610L735,599L713,593L671,559L658,546L631,532L614,511L600,504L580,498L575,498L569,501L564,501L560,498L564,496L568,494L567,487L544,466L530,460L527,455L524,450L521,446L514,444L509,445L501,443L502,433L503,426L502,420L495,403L482,389L475,355L469,345L455,338L423,330L379,308L370,308L343,299L326,298L305,305L279,326L258,348L250,352L223,360L199,363L199,358L198,354L202,349L209,344L215,337L218,332L217,328L214,324L210,323L187,327L182,326L165,320L147,312L140,306L137,301L139,297L138,294L134,289L137,284L143,277L146,272L151,271L153,268L149,257L147,255L144,254L139,254L130,252L124,248L122,243L119,238L113,233L113,228L119,226L128,225L134,227L148,219L153,218L158,216L162,205L165,202L166,200L163,198L151,190L146,182L138,173L131,169L129,166L129,162L131,159L144,153ZM694,550L694,549L693,549L693,550L693,550ZM699,350L702,345L700,341L694,342L690,346L693,351ZM490,454L493,458L493,460L491,463L492,469L483,464L471,466L463,466L461,462L463,459L475,458L479,457L486,458ZM844,669L839,670L837,669L835,668L837,664L846,666L846,668ZM655,1064L650,1065L644,1062L644,1057L645,1056L653,1058L655,1062ZM1008,918L1001,929L997,934L973,962L971,968L969,975L967,981L963,987L960,994L960,1002L962,1006L965,1009L969,1012L973,1016L967,1019L974,1026L979,1030L979,1034L979,1039L969,1047L964,1051L961,1056L960,1062L961,1066L961,1071L950,1071L939,1068L928,1069L911,1063L906,1062L900,1060L887,1043L876,1035L864,1030L852,1029L841,1030L830,1026L809,1015L786,1005L776,999L772,995L767,992L754,989L742,983L737,983L726,983L720,983L714,981L703,973L695,963L694,958L699,946L705,935L710,931L716,929L720,926L724,922L735,934L740,937L745,936L755,932L756,927L766,921L779,921L785,922L788,927L793,929L799,930L818,940L824,942L829,942L844,938L855,936L879,938L892,936L901,935L914,931L924,925L929,923L934,923L948,923L962,925L968,923L972,919L978,917L984,918L1000,911L1007,910L1013,913ZM413,652L418,658L429,684L430,690L428,696L425,700L414,713L416,724L420,731L421,738L419,748L412,805L409,815L406,823L399,826L389,823L376,818L371,819L365,820L360,819L356,816L352,836L347,844L338,849L330,849L322,847L315,847L310,844L305,837L299,829L292,819L291,811L290,792L292,788L295,784L296,775L295,768L297,765L301,768L304,767L304,763L305,756L299,750L291,748L290,742L291,736L295,732L297,727L297,711L291,705L289,696L285,690L280,684L273,679L269,675L268,663L270,653L272,649L275,649L281,654L286,655L297,657L307,655L320,650L332,645L350,629L361,626L366,621L368,616L373,614L378,620L385,620L396,625L400,629L404,635L407,637L411,638L412,639L409,641L405,647L407,649ZM298,833L292,843L286,836L286,830L287,828L294,831ZM279,636L275,641L271,640L272,637L277,630L282,628L284,630L282,634Z"/></g><g id="op-dots"></g></svg>
+          <div class="op-cap"><span id="op-mapcap"></span> <button id="op-clear" hidden>Show all cities</button></div>
+        </div>
+        <div id="op-list"><p class="note">Loading openings…</p></div>
+      </div>
+      <p class="note">Sources: <a href="https://bandi.mur.gov.it/jobs.php/public/cercaJobs">MUR researcher calls</a> (economics and economic statistics sectors), the <a href="https://www.gazzettaufficiale.it/30giorni/concorsi"><em>Gazzetta Ufficiale</em>, 4th special series</a>, <a href="https://econjobmarket.org/positions?iso2=IT">EconJobMarket, Italy</a> and the <a href="https://jobmarket.unibocconi.eu/">Bocconi job market</a>. Calls that list several disciplinary groups without naming them are marked "check the call". Postdoc contracts advertised only on a university's own noticeboard are not covered, and the deadline in the call itself is the one that counts.</p>
+    </section>
+
     <section>
       <h2>Sources</h2>
       <ul class="sources">
@@ -823,6 +850,62 @@ Promise.all([fetch('assets/irpef2024.json').then(function(r){return r.json();}),
   var tick=false;function spy(){tick=false;var cur=null;for(var i=0;i<items.length;i++){if(items[i].s.getBoundingClientRect().top<140)cur=items[i];}
     items.forEach(function(x){x.a.classList.toggle('on',x===cur);});}
   window.addEventListener('scroll',function(){if(!tick){tick=true;requestAnimationFrame(spy);}},{passive:true});spy();})();
+</script>
+<script>
+(function(){
+const $=i=>document.getElementById(i);if(!$('op-list'))return;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safe=u=>/^https:\/\//.test(u||'')?u:'';
+let stars;try{stars=new Set(JSON.parse(localStorage.getItem('op.stars')||'[]'))}catch(e){stars=new Set()}
+const save=()=>{try{localStorage.setItem('op.stars',JSON.stringify([...stars]))}catch(e){}};
+let rows=[],city='',kind='all';
+const today=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
+const pd=s=>{const[y,m,d]=(s||'').split('-').map(Number);return y?new Date(y,m-1,d):null};
+const days=s=>{const d=pd(s);return d?Math.round((d-today())/864e5):null};
+const fmt=s=>{const d=pd(s);return d?d.toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'—'};
+const LL={Milano:[45.464,9.19],Torino:[45.07,7.686],Roma:[41.902,12.496],Napoli:[40.852,14.268],Venezia:[45.434,12.338],Modena:[44.647,10.925],Urbino:[43.726,12.636],Perugia:[43.112,12.389],Sassari:[40.727,8.56],'Reggio Calabria':[38.111,15.647],Bologna:[44.494,11.343],Firenze:[43.769,11.256],Padova:[45.406,11.877],Pisa:[43.716,10.4],Genova:[44.405,8.946],Trento:[46.067,11.121],Bari:[41.117,16.872],Palermo:[38.116,13.361],Catania:[37.502,15.087],Cagliari:[39.223,9.122],Siena:[43.318,11.331],Verona:[45.438,10.992],Pavia:[45.185,9.158],Ancona:[43.616,13.519],Salerno:[40.682,14.768],Lecce:[40.353,18.174]};
+const xy=r=>{const c=LL[r.city];return c?[(c[1]-5.5)*74.31,(47.4-c[0])*100]:null};
+function view(noCity){
+ const q=$('op-q').value.trim().toLowerCase(),sec=$('op-sec').value,showClosed=$('op-closed').checked;
+ return rows.filter(r=>{const dd=days(r.deadline);
+  if(!showClosed&&dd!=null&&dd<0)return false;
+  if(kind==='faculty'&&r.kind!=='faculty')return false;
+  if(kind==='postdoc'&&r.kind!=='postdoc')return false;
+  if(kind==='star'&&!stars.has(r.id))return false;
+  if(sec&&!(r.sectors||[]).includes(sec))return false;
+  if(!noCity&&city&&r.city!==city)return false;
+  if(q&&![r.uni,r.city,r.dept,r.topic,r.role,(r.sectors||[]).join(' ')].join(' ').toLowerCase().includes(q))return false;
+  return true}).sort((a,b)=>(a.deadline||'9').localeCompare(b.deadline||'9'));
+}
+function drawMap(){
+ const by={};for(const r of view(true)){const p=xy(r);if(!p)continue;(by[r.city]??={city:r.city,p,n:0}).n++}
+ const cs=Object.values(by).sort((a,b)=>b.n-a.n);
+ $('op-dots').innerHTML=cs.map(c=>{const rad=20+Math.sqrt(c.n)*10,left=c.p[0]>680;
+  return `<g class="op-c${c.city===city?' on':''}${city&&c.city!==city?' dim':''}" tabindex="0" role="button" data-c="${esc(c.city)}" aria-label="${esc(c.city)}: ${c.n} posts"><circle cx="${c.p[0].toFixed(1)}" cy="${c.p[1].toFixed(1)}" r="${rad.toFixed(1)}"/><text class="n" x="${c.p[0].toFixed(1)}" y="${(c.p[1]+10).toFixed(1)}" text-anchor="middle">${c.n}</text><text x="${(c.p[0]+(left?-1:1)*(rad+6)).toFixed(1)}" y="${(c.p[1]+10).toFixed(1)}" text-anchor="${left?'end':'start'}">${esc(c.city)}</text></g>`}).join('');
+ $('op-mapcap').textContent=city?`Showing ${city} only.`:cs.length?`${cs.length} cities. Click one to see its posts.`:'';
+ $('op-clear').hidden=!city;
+}
+function render(){
+ const v=view();drawMap();
+ if(!v.length){$('op-list').innerHTML=`<p class="note">${rows.length?'No posts match these filters. Posts whose deadline has passed are hidden unless you tick "Show closed".':'No posts saved yet.'}</p>`;return}
+ $('op-list').innerHTML=v.map(r=>{const d=days(r.deadline),u=safe(r.url);
+  const cls=d!=null&&d<0?'past':d!=null&&d<=7?'soon':'';
+  const tags=[`<span class="op-tag k">${esc(r.role)}</span>`,...(r.sectors||[]).map(s=>`<span class="op-tag">${esc(s)}</span>`),r.check?'<span class="op-tag w">Check the call: sectors not named</span>':'',r.reserved?`<span class="op-tag w">${esc(r.reserved)}</span>`:''].join('');
+  return `<article class="op-post ${cls}"><div class="op-dl"><b>${esc(fmt(r.deadline))}</b><span>${d==null?'no date':d<0?'closed':d===0?'closes today':d===1?'1 day left':d+' days left'}${r.time?' · '+esc(r.time):''}</span></div><div><p class="op-t">${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(r.uni)}</a>`:esc(r.uni)}${r.city?' · '+esc(r.city):''}</p><div class="op-meta">${tags}</div><p class="op-d">${esc([r.dept,r.topic].filter(Boolean).join(' — '))}</p>${r.note?`<p class="op-d">${esc(r.note)}</p>`:''}</div><button class="op-st" data-id="${esc(r.id)}" aria-pressed="${stars.has(r.id)}" aria-label="Star ${esc(r.uni)}">★</button></article>`}).join('');
+}
+document.querySelector('.op-chips').addEventListener('click',e=>{const b=e.target.closest('.op-chip');if(!b)return;kind=b.dataset.k;document.querySelectorAll('.op-chip').forEach(c=>c.setAttribute('aria-pressed',c===b));render()});
+$('op-list').addEventListener('click',e=>{const b=e.target.closest('.op-st');if(!b)return;const id=b.dataset.id;stars.has(id)?stars.delete(id):stars.add(id);save();render()});
+['op-q','op-sec','op-closed'].forEach(i=>$(i).addEventListener('input',render));
+const pick=c=>{city=city===c?'':c;render()};
+$('op-dots').addEventListener('click',e=>{const g=e.target.closest('g.op-c');if(g)pick(g.dataset.c)});
+$('op-dots').addEventListener('keydown',e=>{const g=e.target.closest('g.op-c');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(g.dataset.c)}});
+$('op-clear').addEventListener('click',()=>{city='';render()});
+fetch('assets/italy-posts.json',{cache:'no-cache'}).then(r=>r.json()).then(d=>{rows=d.posts||[];
+ $('op-checked').textContent=`List last updated ${d.checked}. Calls whose deadline has passed are hidden.`;
+ const all=[...new Set(rows.flatMap(r=>r.sectors||[]))].sort();
+ $('op-sec').innerHTML='<option value="">All sectors</option>'+all.map(s=>`<option>${esc(s)}</option>`).join('');
+ render()}).catch(()=>{$('op-list').innerHTML='<p class="note">The openings could not be loaded.</p>'});
+})();
 </script>
 <script src="assets/count.js" defer></script>
 </body>
