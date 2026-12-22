@@ -864,7 +864,7 @@ const pd=s=>{const[y,m,d]=(s||'').split('-').map(Number);return y?new Date(y,m-1
 const days=s=>{const d=pd(s);return d?Math.round((d-today())/864e5):null};
 const fmt=s=>{const d=pd(s);return d?d.toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'—'};
 const LL={Milano:[45.464,9.19],Torino:[45.07,7.686],Roma:[41.902,12.496],Napoli:[40.852,14.268],Venezia:[45.434,12.338],Modena:[44.647,10.925],Urbino:[43.726,12.636],Perugia:[43.112,12.389],Sassari:[40.727,8.56],'Reggio Calabria':[38.111,15.647],Bologna:[44.494,11.343],Firenze:[43.769,11.256],Padova:[45.406,11.877],Pisa:[43.716,10.4],Genova:[44.405,8.946],Trento:[46.067,11.121],Bari:[41.117,16.872],Palermo:[38.116,13.361],Catania:[37.502,15.087],Cagliari:[39.223,9.122],Siena:[43.318,11.331],Verona:[45.438,10.992],Pavia:[45.185,9.158],Ancona:[43.616,13.519],Salerno:[40.682,14.768],Lecce:[40.353,18.174]};
-const xy=r=>{const c=LL[r.city];return c?[(c[1]-5.5)*74.31,(47.4-c[0])*100]:null};
+const xy=r=>{const c=r.lat!=null?[r.lat,r.lon]:LL[r.city];return c?[(c[1]-5.5)*74.31,(47.4-c[0])*100]:null};
 function view(noCity){
  const q=$('op-q').value.trim().toLowerCase(),sec=$('op-sec').value,showClosed=$('op-closed').checked;
  return rows.filter(r=>{const dd=days(r.deadline);
