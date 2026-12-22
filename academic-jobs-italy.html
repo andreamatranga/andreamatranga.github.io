@@ -10,7 +10,7 @@
   <link rel="icon" href="assets/favicon-italy.svg" type="image/svg+xml">
   <link rel="icon" href="assets/favicon-italy-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="assets/favicon-italy-180.png">
-  <link rel="stylesheet" href="style.css?v=20261222a">
+  <link rel="stylesheet" href="style.css?v=20261222b">
 </head>
 <body class="guide">
   <header>
@@ -549,7 +549,7 @@ function render(){
 }
 tbl.addEventListener('mousemove',function(e){var td=e.target.closest('td');if(!td)return;var i=+td.dataset.i,j=+td.dataset.j;if(hover&&hover[0]==i&&hover[1]==j&&!document.getElementById('tttip').hidden)return;hover=[i,j];render();});
 tbl.addEventListener('mouseleave',function(){hover=null;render();});
-window.addEventListener('scroll',function(){document.getElementById('tttip').hidden=true;},{passive:true});
+window.addEventListener('scroll',function(){var t=document.getElementById('tttip');if(t&&!t.hidden)t.hidden=true;},{passive:true});
 tbl.addEventListener('click',function(e){
   var th=e.target.closest('th.rh,th.ch');
   if(th){var k=+th.dataset.k;city=(city==k?-1:k);selCity.value=city>=0?N[city]:'';pin=null;render();return;}
@@ -804,7 +804,7 @@ cv.addEventListener('mousemove',function(ev){if(!D)return;var a=pick(ev),h=sel(a
     if(x+w>innerWidth-8)x=ev.clientX-w-14;if(y+hh>innerHeight-8)y=Math.max(8,ev.clientY-hh-14);tip.style.left=x+'px';tip.style.top=y+'px';}else tip.hidden=true;});
 cv.addEventListener('mouseleave',function(){U.forEach(function(v){v.hot=false;});hover=null;tip.hidden=true;overlay();});
 cv.addEventListener('click',function(ev){var a=pick(ev),h=sel(a);pin=(h&&pin&&h.key==pin.key)?null:h;find.value=pin?(pin.a.kind=='com'?pin.a.name+' ('+pin.a.x.pr+')':'Province of '+pin.a.name):'';overlay();sideInfo();});
-window.addEventListener('scroll',function(){tip.hidden=true;},{passive:true});
+window.addEventListener('scroll',function(){if(!tip.hidden)tip.hidden=true;},{passive:true});
 mode.addEventListener('change',function(){if(pin){var a=pin.a;pin=null;if(mode.value=='prov'&&a.kind=='com')pin=sel(prov[a.x.pr]);}hover=null;draw();});
 metric.addEventListener('change',draw);
 inc.addEventListener('input',function(){incManual=inc.value!=='';inchint.textContent=incManual?'your figure (click to use the calculator)':'from the calculator';draw();});
@@ -847,8 +847,8 @@ Promise.all([fetch('assets/irpef2024.json').then(function(r){return r.json();}),
 (function(){var toc=document.querySelector('nav.toc'),sn=document.getElementById('sidenav');if(!toc||!sn)return;
   var links=[].slice.call(toc.querySelectorAll('a'));sn.innerHTML='<div class="sn-t">On this page</div>'+links.map(function(a){return '<a href="'+a.getAttribute('href')+'">'+a.textContent+'</a>';}).join('');
   var items=[].slice.call(sn.querySelectorAll('a')).map(function(a){return {a:a,s:document.querySelector(a.getAttribute('href'))};}).filter(function(x){return x.s;});
-  var tick=false;function spy(){tick=false;var cur=null;for(var i=0;i<items.length;i++){if(items[i].s.getBoundingClientRect().top<140)cur=items[i];}
-    items.forEach(function(x){x.a.classList.toggle('on',x===cur);});}
+  var tick=false,last;function spy(){tick=false;var cur=null;for(var i=0;i<items.length;i++){if(items[i].s.getBoundingClientRect().top<140)cur=items[i];}
+    if(cur!==last){last=cur;items.forEach(function(x){x.a.classList.toggle('on',x===cur);});}}
   window.addEventListener('scroll',function(){if(!tick){tick=true;requestAnimationFrame(spy);}},{passive:true});spy();})();
 </script>
 <script>

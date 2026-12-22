@@ -62,7 +62,7 @@ table.ttm thead th span{display:inline-block;writing-mode:vertical-rl;transform:
 table.ttm tr:hover th, table.ttm tr:hover td:not(.self){outline:1px solid #333}
 .ttlegend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;margin-bottom:1.2em;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
 .ttlegend i{display:inline-block;width:14px;height:14px;border-radius:2px;vertical-align:-2px;margin-right:5px}
-.ttwrap{width:min(calc(100vw - 2rem),820px);position:relative;left:50%;transform:translateX(-50%)}
+.ttwrap{position:relative;width:min(calc(100vw - 2rem),820px);margin-left:calc(50% - min(calc(100vw - 2rem),820px)/2)}
 table.ttm{margin:0 auto;font-size:10px}
 table.ttm td{width:28px;min-width:28px;height:21px}
 .ttlegend{justify-content:center}
@@ -127,7 +127,7 @@ table.paytab td:nth-child(2),table.paytab td:nth-child(3){white-space:nowrap;fon
 .nc-auto{font-size:11px;color:#3f8f7f;margin-left:4px;cursor:pointer}
 .calc-in input#nc-isee,.calc-in input#nc-partner{width:130px}
 /* income map */
-.imap{width:min(calc(100vw - 2rem),900px);position:relative;left:50%;transform:translateX(-50%);font:13.5px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;margin:.6em 0 1.4em}
+.imap{position:relative;width:min(calc(100vw - 2rem),900px);font:13.5px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;margin:.6em 0 1.4em calc(50% - min(calc(100vw - 2rem),900px)/2)}
 .imap-ctl{display:flex;flex-wrap:wrap;gap:10px 20px;margin-bottom:10px}
 .imap-ctl label{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:#555}
 .imap-ctl select,.imap-ctl input{font:inherit;font-size:14px;padding:4px 6px}
