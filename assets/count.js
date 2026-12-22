@@ -1,7 +1,7 @@
 /* Anonymous page counter: no cookies, no storage, no personal data.
    Sends one increment per page view to the Abacus counting API. */
 (function(){try{
-  if(location.hostname!=='andreamatranga.github.io')return;
+  if(['andreamatranga.github.io','www.andreamatranga.net','andreamatranga.net'].indexOf(location.hostname)<0)return;
   if(navigator.webdriver)return;
   if(navigator.doNotTrack==='1'||window.doNotTrack==='1'||navigator.globalPrivacyControl)return;
   var p=location.pathname.replace(/\/index\.html$/,'/').replace(/\.html$/,'').replace(/^\/+|\/+$/g,'').replace(/\//g,'.')||'home';
