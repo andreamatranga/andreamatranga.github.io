@@ -224,3 +224,6 @@ g.op-c text.n{fill:#fff;stroke:none;font-size:30px}
 .tools a{display:flex;align-items:center;justify-content:center;text-align:center;padding:10px 8px;border-radius:8px;background:#7a2418;color:#fff;text-decoration:none;font:600 14px/1.25 system-ui,-apple-system,Segoe UI,sans-serif}
 .tools a:hover{background:#5e1a10}
 @media (min-width:1340px){nav.toc{display:none}}
+
+.aboutme,.callout{border-left:3px solid var(--accent);background:rgba(122,36,24,.05);padding:10px 14px;margin:1em 0;font-size:.95em;border-radius:0 6px 6px 0}
+.callout ul{margin:.4em 0 0;padding-left:1.2em}
