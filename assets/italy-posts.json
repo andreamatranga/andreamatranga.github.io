@@ -1,304 +1,271 @@
 {
-"checked": "18 December 2026",
-"posts": [
-{
-"id": "ejm-12748",
-"kind": "faculty",
-"uni": "Università Bocconi",
-"city": "Milano",
-"dept": "Dept. of Decision Sciences",
-"topic": "Two tenure-track positions, start Sept 2027",
-"role": "Assistant prof.",
-"sectors": [
-"Decision sciences"
-],
-"deadline": "2027-01-15",
-"url": "https://econjobmarket.org/positions/12748"
-},
-{
-"id": "ejm-12948",
-"kind": "postdoc",
-"uni": "Università Bocconi",
-"city": "Milano",
-"dept": "Dept. of Economics",
-"topic": "Political economy",
-"role": "Postdoc",
-"sectors": [
-"Labor / public"
-],
-"note": "2 years from Sept 2027.",
-"deadline": "2027-01-01",
-"url": "https://econjobmarket.org/positions/12948"
-},
-{
-"id": "ejm-13014",
-"kind": "postdoc",
-"uni": "Università Bocconi",
-"city": "Milano",
-"dept": "GREEN research center",
-"topic": "Environmental, energy, behavioral, applied micro",
-"role": "Postdoc",
-"sectors": [
-"Environmental"
-],
-"note": "2 years from May 2027.",
-"deadline": "2026-12-30",
-"url": "https://econjobmarket.org/positions/13014"
-},
-{
-"id": "ejm-13033",
-"kind": "faculty",
-"uni": "Politecnico di Milano",
-"city": "Milano",
-"dept": "Dept. of Management, Economics and Industrial Engineering (DIG)",
-"topic": "Economics of entrepreneurship and AI",
-"role": "RTT (EoI)",
-"sectors": [
-"Applied / IO"
-],
-"note": "Expression of interest by email; public call expected May–June 2027.",
-"deadline": "2027-03-07",
-"url": "https://econjobmarket.org/positions/13033"
-},
-{
-"id": "ejm-13037",
-"kind": "postdoc",
-"uni": "Università di Milano-Bicocca",
-"city": "Milano",
-"dept": "DEMS",
-"topic": "AI, automation and economic growth",
-"role": "Postdoc",
-"sectors": [
-"Macro / growth"
-],
-"note": "2 years, flexible start.",
-"deadline": "2026-12-31",
-"url": "https://econjobmarket.org/positions/13037"
-},
-{
-"id": "ejm-13042",
-"kind": "postdoc",
-"uni": "LUISS Guido Carli",
-"city": "Roma",
-"dept": "Dept. of Economics and Finance",
-"topic": "IO, computational economics, micro theory",
-"role": "Postdoc",
-"sectors": [
-"Applied / IO"
-],
-"note": "Expression of interest; 3 years from Sept 2027.",
-"deadline": "2026-12-31",
-"url": "https://econjobmarket.org/positions/13042"
-},
-{
-"id": "ejm-13058",
-"kind": "postdoc",
-"uni": "Università Bocconi",
-"city": "Milano",
-"dept": "IGIER",
-"topic": "Labor, demographic, public and political economy",
-"role": "Postdoc",
-"sectors": [
-"Labor / public"
-],
-"note": "2 years from Sept 2027.",
-"deadline": "2026-12-23",
-"url": "https://econjobmarket.org/positions/13058"
-},
-{
-"id": "ejm-13085",
-"kind": "postdoc",
-"uni": "Università Bocconi",
-"city": "Milano",
-"dept": "Dept. of Economics",
-"topic": "Environmental and behavioral economics",
-"role": "Postdoc",
-"sectors": [
-"Environmental"
-],
-"note": "2 years from May 2027.",
-"deadline": "2026-12-30",
-"url": "https://econjobmarket.org/positions/13085"
-},
-{
-"id": "ejm-13088",
-"kind": "postdoc",
-"uni": "Ca' Foscari Venezia",
-"city": "Venezia",
-"dept": "Dept. of Economics",
-"topic": "Talent economics — development, growth, labor",
-"role": "Postdoc",
-"sectors": [
-"Applied / IO"
-],
-"note": "2 years, flexible start.",
-"deadline": "2026-12-23",
-"url": "https://econjobmarket.org/positions/13088"
-},
-{
-"id": "ejm-13092",
-"kind": "faculty",
-"uni": "Ca' Foscari Venezia",
-"city": "Venezia",
-"dept": "Dept. of Economics",
-"topic": "Mathematical methods of economics, finance and actuarial sciences",
-"role": "RTT (EoI)",
-"sectors": [
-"STAT-04/A"
-],
-"note": "Expression of interest via EconJobMarket; interviews from 11 Jan 2027, formal call later in 2027.",
-"deadline": "2026-12-31",
-"url": "https://econjobmarket.org/positions/13092"
-},
-{
-"id": "ejm-13110",
-"kind": "postdoc",
-"uni": "Università Bocconi",
-"city": "Milano",
-"dept": "IGIER",
-"topic": "Experimental, behavioral economics and finance",
-"role": "Postdoc",
-"sectors": [
-"Behavioral"
-],
-"note": "2 years from June 2027.",
-"deadline": "2027-01-30",
-"url": "https://econjobmarket.org/positions/13110"
-},
-{
-"id": "gu-26E06798",
-"kind": "faculty",
-"uni": "Università Mediterranea di Reggio Calabria",
-"city": "Reggio Calabria",
-"topic": "Three RTT posts, various sectors",
-"role": "RTT",
-"check": true,
-"deadline": "2027-01-03",
-"url": "https://www.gazzettaufficiale.it/atto/concorsi/caricaDettaglioAtto/originario?atto.dataPubblicazioneGazzetta=2026-12-04&atto.codiceRedazionale=26E06798"
-},
-{
-"id": "gu-26E06799",
-"kind": "faculty",
-"uni": "Università Mediterranea di Reggio Calabria",
-"city": "Reggio Calabria",
-"topic": "Two full professor posts, various sectors",
-"role": "Full prof.",
-"check": true,
-"deadline": "2027-01-03",
-"url": "https://www.gazzettaufficiale.it/atto/concorsi/caricaDettaglioAtto/originario?atto.dataPubblicazioneGazzetta=2026-12-04&atto.codiceRedazionale=26E06799"
-},
-{
-"id": "gu-26E06807",
-"kind": "faculty",
-"uni": "Università di Napoli Federico II",
-"city": "Napoli",
-"topic": "Two full professor posts, various sectors and departments",
-"role": "Full prof.",
-"check": true,
-"deadline": "2026-12-24",
-"url": "https://www.gazzettaufficiale.it/atto/concorsi/caricaDettaglioAtto/originario?atto.dataPubblicazioneGazzetta=2026-12-04&atto.codiceRedazionale=26E06807"
-},
-{
-"id": "mur-154311",
-"kind": "faculty",
-"uni": "Università di Urbino Carlo Bo",
-"city": "Urbino",
-"dept": "Dip. di Economia, Società, Politica (DESP)",
-"topic": "Artificial intelligence, firm investment and financial conditions",
-"role": "RTT",
-"sectors": [
-"ECON-01/A"
-],
-"time": "23:59",
-"deadline": "2026-12-24",
-"url": "https://www.uniurb.it/concorsi/11702"
-},
-{
-"id": "mur-154369",
-"kind": "faculty",
-"uni": "Università di Sassari",
-"city": "Sassari",
-"dept": "Dip. di Scienze economiche e aziendali",
-"role": "Researcher",
-"sectors": [
-"ECON-01/A"
-],
-"note": "Art. 24 c.3 researcher, part of a 7-post call. Gazzetta lists 20 Dec; MUR portal lists 21 Dec.",
-"deadline": "2026-12-20",
-"url": "https://www.gazzettaufficiale.it/atto/concorsi/caricaDettaglioAtto/originario?atto.dataPubblicazioneGazzetta=2026-11-20&atto.codiceRedazionale=26E06458"
-},
-{
-"id": "mur-154424",
-"kind": "faculty",
-"uni": "Politecnico di Torino",
-"city": "Torino",
-"dept": "Dip. di Ingegneria Gestionale e della Produzione",
-"role": "RTT",
-"sectors": [
-"ECON-04/A"
-],
-"reserved": "Reserved under DM 193/2026 (RTDA holders)",
-"time": "15:00",
-"deadline": "2027-01-11",
-"url": "https://bandi.mur.gov.it/jobs.php/public/job/id_job/154424"
-},
-{
-"id": "mur-154523",
-"kind": "faculty",
-"uni": "Università di Modena e Reggio Emilia",
-"city": "Modena",
-"role": "RTT",
-"sectors": [
-"STAT-04/A"
-],
-"time": "13:00",
-"note": "One of 6 RTT posts across several sectors; check the call for the department.",
-"deadline": "2026-12-21",
-"url": "https://bandi.mur.gov.it/jobs.php/public/job/id_job/154523"
-},
-{
-"id": "mur-154668",
-"kind": "faculty",
-"uni": "Università di Milano",
-"city": "Milano",
-"dept": "Dip. di Scienze e Politiche Ambientali",
-"role": "RTT",
-"sectors": [
-"ECON-01/A"
-],
-"reserved": "Reserved: RTDA contracts expiring 2026",
-"time": "12:00",
-"deadline": "2026-12-21",
-"url": "https://bandi.mur.gov.it/jobs.php/public/job/id_job/154668"
-},
-{
-"id": "mur-155276",
-"kind": "faculty",
-"uni": "Università Roma Tre",
-"city": "Roma",
-"role": "RTT",
-"sectors": [
-"ECON-02/A",
-"ECON-03/A"
-],
-"time": "23:59",
-"note": "18-post RTT call across many sectors; departments and profiles are in the call.",
-"deadline": "2027-01-11",
-"url": "https://bandi.mur.gov.it/jobs.php/public/job/id_job/155276"
-},
-{
-"id": "mur-155605",
-"kind": "faculty",
-"uni": "Università di Perugia",
-"city": "Perugia",
-"topic": "Economics of armed conflict: economic, demographic and social consequences",
-"role": "RTT",
-"sectors": [
-"ECON-01/A"
-],
-"time": "23:59",
-"deadline": "2027-01-18",
-"url": "https://www.unipg.it/ateneo/concorsi/procedure-selettive-ricercatori-a-tempo-determinato-in-tenure-track-rtt?view=elenco&testo=ECON_01&submit=&layout=concorso&idConcorso=60595"
-}
-]
+ "checked": "18 December 2026",
+ "posts": [
+  {
+   "id": "ejm-12748",
+   "kind": "faculty",
+   "uni": "Università Bocconi",
+   "city": "Milano",
+   "dept": "Dept. of Decision Sciences",
+   "topic": "Two tenure-track positions, start Sept 2027",
+   "role": "Assistant prof.",
+   "sectors": [
+    "Decision sciences"
+   ],
+   "deadline": "2027-01-15",
+   "url": "https://econjobmarket.org/positions/12748"
+  },
+  {
+   "id": "ejm-12948",
+   "kind": "postdoc",
+   "uni": "Università Bocconi",
+   "city": "Milano",
+   "dept": "Dept. of Economics",
+   "topic": "Political economy",
+   "role": "Postdoc",
+   "sectors": [
+    "Labor / public"
+   ],
+   "note": "2 years from Sept 2027.",
+   "deadline": "2027-01-01",
+   "url": "https://econjobmarket.org/positions/12948"
+  },
+  {
+   "id": "ejm-13014",
+   "kind": "postdoc",
+   "uni": "Università Bocconi",
+   "city": "Milano",
+   "dept": "GREEN research center",
+   "topic": "Environmental, energy, behavioral, applied micro",
+   "role": "Postdoc",
+   "sectors": [
+    "Environmental"
+   ],
+   "note": "2 years from May 2027.",
+   "deadline": "2026-12-30",
+   "url": "https://econjobmarket.org/positions/13014"
+  },
+  {
+   "id": "ejm-13033",
+   "kind": "faculty",
+   "uni": "Politecnico di Milano",
+   "city": "Milano",
+   "dept": "Dept. of Management, Economics and Industrial Engineering (DIG)",
+   "topic": "Economics of entrepreneurship and AI",
+   "role": "RTT (EoI)",
+   "sectors": [
+    "Applied / IO"
+   ],
+   "note": "Expression of interest by email; public call expected May–June 2027.",
+   "deadline": "2027-03-07",
+   "url": "https://econjobmarket.org/positions/13033"
+  },
+  {
+   "id": "ejm-13037",
+   "kind": "postdoc",
+   "uni": "Università di Milano-Bicocca",
+   "city": "Milano",
+   "dept": "DEMS",
+   "topic": "AI, automation and economic growth",
+   "role": "Postdoc",
+   "sectors": [
+    "Macro / growth"
+   ],
+   "note": "2 years, flexible start.",
+   "deadline": "2026-12-31",
+   "url": "https://econjobmarket.org/positions/13037"
+  },
+  {
+   "id": "ejm-13042",
+   "kind": "postdoc",
+   "uni": "LUISS Guido Carli",
+   "city": "Roma",
+   "dept": "Dept. of Economics and Finance",
+   "topic": "IO, computational economics, micro theory",
+   "role": "Postdoc",
+   "sectors": [
+    "Applied / IO"
+   ],
+   "note": "Expression of interest; 3 years from Sept 2027.",
+   "deadline": "2026-12-31",
+   "url": "https://econjobmarket.org/positions/13042"
+  },
+  {
+   "id": "ejm-13058",
+   "kind": "postdoc",
+   "uni": "Università Bocconi",
+   "city": "Milano",
+   "dept": "IGIER",
+   "topic": "Labor, demographic, public and political economy",
+   "role": "Postdoc",
+   "sectors": [
+    "Labor / public"
+   ],
+   "note": "2 years from Sept 2027. Applications closed 19 Dec; the ad itself stays up until 23 Dec.",
+   "deadline": "2026-12-19",
+   "url": "https://econjobmarket.org/positions/13058"
+  },
+  {
+   "id": "ejm-13085",
+   "kind": "postdoc",
+   "uni": "Università Bocconi",
+   "city": "Milano",
+   "dept": "Dept. of Economics",
+   "topic": "Environmental and behavioral economics",
+   "role": "Postdoc",
+   "sectors": [
+    "Environmental"
+   ],
+   "note": "2 years from May 2027.",
+   "deadline": "2026-12-30",
+   "url": "https://econjobmarket.org/positions/13085"
+  },
+  {
+   "id": "ejm-13088",
+   "kind": "postdoc",
+   "uni": "Ca' Foscari Venezia",
+   "city": "Venezia",
+   "dept": "Dept. of Economics",
+   "topic": "Talent economics — development, growth, labor",
+   "role": "Postdoc",
+   "sectors": [
+    "Applied / IO"
+   ],
+   "note": "2 years, flexible start.",
+   "deadline": "2026-12-23",
+   "url": "https://econjobmarket.org/positions/13088"
+  },
+  {
+   "id": "ejm-13092",
+   "kind": "faculty",
+   "uni": "Ca' Foscari Venezia",
+   "city": "Venezia",
+   "dept": "Dept. of Economics",
+   "topic": "Mathematical methods of economics, finance and actuarial sciences",
+   "role": "RTT (EoI)",
+   "sectors": [
+    "STAT-04/A"
+   ],
+   "note": "Expression of interest via EconJobMarket; interviews from 11 Jan 2027, formal call later in 2027.",
+   "deadline": "2026-12-31",
+   "url": "https://econjobmarket.org/positions/13092"
+  },
+  {
+   "id": "ejm-13110",
+   "kind": "postdoc",
+   "uni": "Università Bocconi",
+   "city": "Milano",
+   "dept": "IGIER",
+   "topic": "Experimental, behavioral economics and finance",
+   "role": "Postdoc",
+   "sectors": [
+    "Behavioral"
+   ],
+   "note": "2 years from June 2027.",
+   "deadline": "2027-01-30",
+   "url": "https://econjobmarket.org/positions/13110"
+  },
+  {
+   "id": "mur-154311",
+   "kind": "faculty",
+   "uni": "Università di Urbino Carlo Bo",
+   "city": "Urbino",
+   "dept": "Dip. di Economia, Società, Politica (DESP)",
+   "topic": "Artificial intelligence, firm investment and financial conditions",
+   "role": "RTT",
+   "sectors": [
+    "ECON-01/A"
+   ],
+   "time": "23:59",
+   "deadline": "2026-12-24",
+   "url": "https://www.uniurb.it/concorsi/11702"
+  },
+  {
+   "id": "mur-154369",
+   "kind": "faculty",
+   "uni": "Università di Sassari",
+   "city": "Sassari",
+   "dept": "Dip. di Scienze economiche e aziendali",
+   "role": "Researcher",
+   "sectors": [
+    "ECON-01/A"
+   ],
+   "note": "Art. 24 c.3 researcher, part of a 7-post call. Gazzetta lists 20 Dec; MUR portal lists 21 Dec.",
+   "deadline": "2026-12-20",
+   "url": "https://www.gazzettaufficiale.it/atto/concorsi/caricaDettaglioAtto/originario?atto.dataPubblicazioneGazzetta=2026-11-20&atto.codiceRedazionale=26E06458"
+  },
+  {
+   "id": "mur-154424",
+   "kind": "faculty",
+   "uni": "Politecnico di Torino",
+   "city": "Torino",
+   "dept": "Dip. di Ingegneria Gestionale e della Produzione",
+   "role": "RTT",
+   "sectors": [
+    "ECON-04/A"
+   ],
+   "reserved": "Reserved under DM 193/2026 (RTDA holders)",
+   "time": "15:00",
+   "deadline": "2027-01-11",
+   "url": "https://bandi.mur.gov.it/jobs.php/public/job/id_job/154424"
+  },
+  {
+   "id": "mur-154523",
+   "kind": "faculty",
+   "uni": "Università di Modena e Reggio Emilia",
+   "city": "Modena",
+   "role": "RTT",
+   "sectors": [
+    "STAT-04/A"
+   ],
+   "time": "13:00",
+   "note": "One of 6 RTT posts across several sectors; check the call for the department.",
+   "deadline": "2026-12-21",
+   "url": "https://bandi.mur.gov.it/jobs.php/public/job/id_job/154523"
+  },
+  {
+   "id": "mur-154668",
+   "kind": "faculty",
+   "uni": "Università di Milano",
+   "city": "Milano",
+   "dept": "Dip. di Scienze e Politiche Ambientali",
+   "role": "RTT",
+   "sectors": [
+    "ECON-01/A"
+   ],
+   "reserved": "Reserved: RTDA contracts expiring 2026",
+   "time": "12:00",
+   "deadline": "2026-12-21",
+   "url": "https://bandi.mur.gov.it/jobs.php/public/job/id_job/154668"
+  },
+  {
+   "id": "mur-155276",
+   "kind": "faculty",
+   "uni": "Università Roma Tre",
+   "city": "Roma",
+   "role": "RTT",
+   "sectors": [
+    "ECON-02/A",
+    "ECON-03/A"
+   ],
+   "time": "23:59",
+   "note": "18-post RTT call across many sectors; departments and profiles are in the call.",
+   "deadline": "2027-01-11",
+   "url": "https://bandi.mur.gov.it/jobs.php/public/job/id_job/155276"
+  },
+  {
+   "id": "mur-155605",
+   "kind": "faculty",
+   "uni": "Università di Perugia",
+   "city": "Perugia",
+   "topic": "Economics of armed conflict: economic, demographic and social consequences",
+   "role": "RTT",
+   "sectors": [
+    "ECON-01/A"
+   ],
+   "time": "23:59",
+   "deadline": "2027-01-18",
+   "url": "https://www.unipg.it/ateneo/concorsi/procedure-selettive-ricercatori-a-tempo-determinato-in-tenure-track-rtt?view=elenco&testo=ECON_01&submit=&layout=concorso&idConcorso=60595"
+  }
+ ]
 }
