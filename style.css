@@ -215,3 +215,6 @@ g.op-c text.n{fill:#fff;stroke:none;font-size:30px}
 .op-st{width:34px;height:34px;border:1px solid var(--rule);background:transparent;color:var(--muted);border-radius:17px;cursor:pointer;font-size:16px}
 .op-st[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
 @media(max-width:760px){.op-grid{grid-template-columns:1fr}.op-map svg{max-height:380px}.op-post{grid-template-columns:minmax(0,1fr) auto}.op-dl{grid-column:1/-1;flex-direction:row;gap:8px;align-items:baseline}}
+
+/* project thumbnails */
+.card .thumb{display:block;width:calc(100% + 32px);max-width:none;height:auto;aspect-ratio:16/10;object-fit:cover;margin:-14px -16px 12px;border-radius:6px 6px 0 0;border-bottom:1px solid var(--rule);background:var(--rule)}
