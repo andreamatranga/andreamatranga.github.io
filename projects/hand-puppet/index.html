@@ -725,32 +725,25 @@ h1{margin:0;font:italic 400 22px/1.1 var(--display);letter-spacing:.005em;text-w
   ];
   var THUMB = { cmc: [25, 13, 9], dir: [0.52, 0.74, 0.42], pulp: [-0.72, 0.18, 0.67], L: [40, 31, 23], mc: [6.4, 4.6, 6.2], pp: [4.2, 4.9], dp: 3.2 };
 
-  // forearm ends of the long tendons (radius frame). w: where it passes the wrist, b: its bead at rest
+  // Forearm ends of the long tendons (radius frame). w: where the tendon passes the wrist, b: where its bead rests.
+  // The beads sit in four straight rows across the forearm, one per layer of tendons. The rows are at different
+  // heights, far enough apart that seen from the palm or from the back no row of rings hides another:
+  //   extensors (y -90), back of the thumb (-109), deep flexors (-134), superficial flexors (-153).
   var FORE = {
-    'FDP.index': { w: [5.5, -32, 11.2], b: [11, -120, 27.5] }, 'FDP.middle': { w: [2, -32, 11.2], b: [3, -120, 27.5] },
-    'FDP.ring': { w: [-1.5, -32, 11.2], b: [-5, -120, 27.5] }, 'FDP.little': { w: [-5, -32, 11.2], b: [-13, -120, 27.5] },
-    'FDS.index': { w: [4.5, -32, 13.8], b: [8, -120, 33] }, 'FDS.middle': { w: [1.2, -32, 13.8], b: [0, -120, 33] },
-    'FDS.ring': { w: [-2, -32, 13.8], b: [-8, -120, 33] }, 'FDS.little': { w: [-5, -32, 13.8], b: [-16, -120, 33] },
-    'FPL': { w: [10, -32, 11.4], b: [20, -120, 27.5] },
-    'FCR': { w: [13.5, -32, 12.6], b: [23, -120, 33] }, 'FCU': { w: [-17.5, -32, 12.5], b: [-27, -120, 33] },
-    'ED.index': { w: [4.5, -25, -12.2], b: [8, -120, -25] }, 'ED.middle': { w: [2, -25, -12.2], b: [1, -120, -25] },
-    'ED.ring': { w: [-0.5, -25, -12.2], b: [-6, -120, -25] }, 'ED.little': { w: [-3, -25, -12.2], b: [-13, -120, -25] },
-    'ECRL': { w: [16.5, -25, -10.4], b: [27, -120, -25] }, 'ECRB': { w: [12, -25, -11.4], b: [19, -120, -25] },
-    'ECU': { w: [-23, -25, -11], b: [-29, -120, -25] },
-    'EPL': { w: [7.2, -25, -12.3], b: [3, -120, -18] }, 'EPB': { w: [24.2, -22, -2.8], b: [12, -120, -18] },
-    'APL': { w: [24.2, -22, 0.2], b: [20, -120, -18] }
+    'ED.index': { w: [4.5, -25, -12.2], b: [14, -90, -21] }, 'ED.middle': { w: [2, -25, -12.2], b: [4, -90, -21] },
+    'ED.ring': { w: [-0.5, -25, -12.2], b: [-6, -90, -21] }, 'ED.little': { w: [-3, -25, -12.2], b: [-16, -90, -21] },
+    'ECRL': { w: [16.5, -25, -10.4], b: [34.5, -90, -20.5] }, 'ECRB': { w: [12, -25, -11.4], b: [24.5, -90, -20.7] },
+    'ECU': { w: [-23, -25, -11], b: [-30, -90, -20.6] },
+    'EPL': { w: [7.2, -25, -12.3], b: [9, -109, -17.3] }, 'EPB': { w: [24.2, -22, -2.8], b: [19.25, -109, -16.3] },
+    'APL': { w: [24.2, -22, 0.2], b: [29.5, -109, -15.9] },
+    'FDP.index': { w: [5.5, -32, 11.2], b: [13, -134, 30.1] }, 'FDP.middle': { w: [2, -32, 11.2], b: [3.5, -134, 30.1] },
+    'FDP.ring': { w: [-1.5, -32, 11.2], b: [-6, -134, 30.1] }, 'FDP.little': { w: [-5, -32, 11.2], b: [-15.5, -134, 30.1] },
+    'FPL': { w: [10, -32, 11.4], b: [23, -134, 30.1] },
+    'FDS.index': { w: [4.5, -32, 13.8], b: [12, -153, 40.2] }, 'FDS.middle': { w: [1.2, -32, 13.8], b: [2.5, -153, 40.2] },
+    'FDS.ring': { w: [-2, -32, 13.8], b: [-7, -153, 40.2] }, 'FDS.little': { w: [-5, -32, 13.8], b: [-16.5, -153, 40.2] },
+    'FCR': { w: [13.5, -32, 12.6], b: [26, -153, 40.6] }, 'FCU': { w: [-17.5, -32, 12.5], b: [-29, -153, 40.5] }
   };
   var TUN_FDP = [6.5, 2.5, -1.5, -5.5], TUN_FDS = [5, 1.5, -2, -5];      // places in the carpal tunnel
-  // Where each bead rests along its tendon (y, mm). The rings are staggered so none sits on another:
-  // one row per finger stepping up the forearm from index to little, the superficial flexor half a step
-  // behind the deep one, the thumb's tendons nearest the wrist and the wrist movers out at the edges.
-  var ROW = {
-    'FDP.index': -100, 'FDP.middle': -116, 'FDP.ring': -132, 'FDP.little': -148,
-    'FDS.index': -108, 'FDS.middle': -124, 'FDS.ring': -140, 'FDS.little': -156,
-    'ED.index': -100, 'ED.middle': -116, 'ED.ring': -132, 'ED.little': -148,
-    'FPL': -88, 'FCR': -124, 'FCU': -140,
-    'EPL': -84, 'EPB': -96, 'APL': -108, 'ECRB': -124, 'ECRL': -140, 'ECU': -140
-  };
 
   // ---------------- the hand ----------------
   function Hand(sim) {
@@ -920,7 +913,7 @@ h1{margin:0;font:italic 400 22px/1.1 var(--display);letter-spacing:.005em;text-w
 
     // ---------------- tendons ----------------
     var views = this.views = [];
-    var beadGeo = new T.SphereGeometry(2.3, 14, 10), ringGeo = new T.TorusGeometry(3.7, 0.62, 8, 22);
+    var beadGeo = new T.SphereGeometry(2.3, 14, 10), ringGeo = new T.TorusGeometry(3.5, 0.6, 8, 22);
     var pale = srgb(0xe6decb);
 
     function P(name, x, y, z, floor) {
@@ -952,8 +945,8 @@ h1{margin:0;font:italic 400 22px/1.1 var(--display);letter-spacing:.005em;text-w
       v.bead = b; return b;
     }
     function foreEnd(v) {
-      var f = FORE[v.id], k = (ROW[v.id] - f.w[1]) / (f.b[1] - f.w[1]);      // slide the rest point along the tendon's own line
-      bead(v, 'radius', [f.w[0] + (f.b[0] - f.w[0]) * k, ROW[v.id], f.w[2] + (f.b[2] - f.w[2]) * k], f.w);
+      var f = FORE[v.id];
+      bead(v, 'radius', f.b, f.w);
       return [P('radius', f.w[0], f.w[1], f.w[2]), { bead: true }];
     }
 
@@ -1184,7 +1177,7 @@ h1{margin:0;font:italic 400 22px/1.1 var(--display);letter-spacing:.005em;text-w
         var bs = BEAD_S[lvl], rs = RING_S[lvl];
         b.pos.copy(b.p0).addScaledVector(b.u, e);
         b.mesh.position.copy(b.pos); b.mesh.scale.set(bs, bs, bs);
-        b.ring.position.copy(b.pos).addScaledVector(b.u, 2.3 * bs + 3.7 * rs - 0.1); b.ring.scale.set(rs, rs, rs);
+        b.ring.position.copy(b.pos).addScaledVector(b.u, 2.3 * bs + 3.5 * rs - 0.1); b.ring.scale.set(rs, rs, rs);
         b.ring.material = lvl ? v.mat : this.matSteel;          // a highlighted ring takes its tendon's colour
         b.halos[0].visible = b.halos[1].visible = lvl > 0;
         if (lvl) b.halos[0].material = b.halos[1].material = this.matOut[lvl];
