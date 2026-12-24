@@ -1757,7 +1757,8 @@ h1{margin:0;font:italic 400 22px/1.1 var(--display);letter-spacing:.005em;text-w
 })(window);
 </script>
 <script>
-// no camera following in this page
+  // camera following: MediaPipe Hands and Pose (Apache 2.0), loaded from jsdelivr only when the camera is used
+  window.HAND_TRACK = { hands: 'https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/', pose: 'https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/' };
 </script>
 <script>
 // Following a real arm: MediaPipe finds 21 points on a hand (and the shoulder, elbow and wrist of the arm) in a
