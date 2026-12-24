@@ -1,0 +1,1753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hand tendon puppet</title>
+<meta name="claude:search" content="An interactive 3D model of the bones, joints and tendons of a right forearm and hand. Pull any tendon by its cord or its ring and the joints follow, solved from tendon moment arms and passive elasticity. Shows flexors, extensors, intrinsic muscles, pulleys, the carpal tunnel and forearm rotation. An anatomy simulator, hand biomechanics toy and tendon-driven marionette.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@400;500;600&family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Plan: an operating-theatre green field (the colour chosen in surgery because it makes red tissue read),
+     the specimen lit in the middle, and a deck of pull cords below. The cords are the one loud element. */
+  --bg:#dbe7e0; --stage-a:#d9e7e0; --stage-b:#8faea2; --deck:#cddbd4; --chip:#e8f0ec;
+  --ink:#0f2e2a; --ink-2:#47655e; --line:#a9bcb4; --accent:#b3263a; --warn:#b06400;
+  --steel:#738b8c; --steel-hi:#f6fafa;
+  --display:"Old Standard TT","Century Schoolbook","Times New Roman",serif;
+  --ui:"IBM Plex Sans Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif;
+  --track:112px;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0c2321; --stage-a:#1f4d46; --stage-b:#071817; --deck:#0a1d1b; --chip:#14322f;
+    --ink:#e2eee8; --ink-2:#8dada5; --line:#25453f; --accent:#f06476; --warn:#f0a63a;
+    --steel:#a3b7b7; --steel-hi:#ffffff; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0c2321; --stage-a:#1f4d46; --stage-b:#071817; --deck:#0a1d1b; --chip:#14322f;
+  --ink:#e2eee8; --ink-2:#8dada5; --line:#25453f; --accent:#f06476; --warn:#f0a63a;
+  --steel:#a3b7b7; --steel-hi:#ffffff; color-scheme:dark;
+}
+@media (max-height:720px){ :root{ --track:92px; } }
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:400 14px/1.35 var(--ui);overflow:hidden;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit}
+#app{height:100%;display:flex;flex-direction:column;min-height:0}
+
+/* header */
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 16px 6px;flex:none}
+.title{display:flex;align-items:baseline;gap:10px;min-width:0;flex-wrap:wrap}
+h1{margin:0;font:italic 400 22px/1.1 var(--display);letter-spacing:.005em;text-wrap:balance}
+.title p{margin:0;font:500 11px/1.2 var(--ui);letter-spacing:.09em;text-transform:uppercase;color:var(--ink-2)}
+.btn{border:1px solid var(--ink);background:transparent;border-radius:999px;padding:5px 12px;font:500 13px/1.2 var(--ui);cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--ink);color:var(--bg)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* specimen stage */
+#stage{position:relative;flex:1 1 auto;min-height:190px;background:radial-gradient(ellipse 75% 70% at 50% 44%,var(--stage-a),var(--stage-b) 92%);border-top:1px solid var(--line);border-bottom:1px solid var(--line);overflow:hidden}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline-offset:-3px;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#gl.pulling{cursor:ns-resize}
+#hint{position:absolute;left:16px;right:16px;top:8px;margin:0;text-align:center;font:400 12px/1.3 var(--ui);color:var(--ink-2);pointer-events:none;transition:opacity .5s}
+#hint.gone{opacity:0}
+.overlay{position:absolute;left:10px;right:10px;bottom:8px;display:flex;justify-content:space-between;align-items:flex-end;gap:8px;flex-wrap:wrap;pointer-events:none}
+.overlay > *{pointer-events:auto}
+.seg{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:color-mix(in srgb,var(--bg) 82%,transparent)}
+.seg button{border:0;background:transparent;padding:5px 10px;font:500 12px/1.2 var(--ui);cursor:pointer;color:var(--ink-2)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.toggles{display:flex;gap:6px}
+.tg{border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 82%,transparent);border-radius:999px;padding:5px 10px 5px 24px;font:500 12px/1.2 var(--ui);cursor:pointer;color:var(--ink-2);position:relative}
+.tg::before{content:"";position:absolute;left:9px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;border:1.5px solid currentColor}
+.tg[aria-pressed="true"]{color:var(--ink);border-color:var(--ink)}
+.tg[aria-pressed="true"]::before{background:var(--accent);border-color:var(--accent)}
+#tags{position:absolute;inset:0;pointer-events:none}
+.tag{position:absolute;left:0;top:0;font:500 11px/1.2 var(--ui);color:var(--ink);white-space:nowrap;padding-left:22px}
+.tag::before{content:"";position:absolute;left:0;top:50%;width:18px;border-top:1px solid var(--ink)}
+.tag::after{content:"";position:absolute;left:-2.5px;top:50%;width:5px;height:5px;margin-top:-2.5px;border-radius:50%;background:var(--ink)}
+.tag.left{padding-left:0;padding-right:22px}
+.tag.left::before{left:auto;right:0}
+.tag.left::after{left:auto;right:-2.5px}
+.tag span{background:color-mix(in srgb,var(--stage-a) 80%,transparent);padding:1px 4px;border-radius:3px}
+
+/* cord deck */
+#deck{flex:none;background:var(--deck);display:flex;flex-direction:column;min-width:0}
+#poses{display:flex;gap:6px;padding:8px 16px 2px;overflow-x:auto;scrollbar-width:none}
+#poses::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--chip);border-radius:999px;padding:4px 11px;font:500 12.5px/1.2 var(--ui);cursor:pointer;white-space:nowrap}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#info{display:grid;grid-template-columns:auto 1fr auto;gap:0 10px;align-items:start;padding:8px 16px 0;height:92px;overflow:hidden}
+#info .sw{width:10px;height:10px;border-radius:50%;margin-top:6px;background:var(--line)}
+#info .txt{min-width:0}
+#info .name{font:italic 400 17px/1.2 var(--display);text-wrap:balance}
+#info .note{margin-top:2px;font:400 12.5px/1.3 var(--ui);color:var(--ink-2);max-width:72ch;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#info .num{font:500 12.5px/1.35 var(--ui);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap;color:var(--ink);padding-top:2px}
+#info .num b{display:block;font:600 11px/1.5 var(--ui);letter-spacing:.08em;text-transform:uppercase}
+#info .num small{display:block;font:400 10px/1.3 var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
+#tabs{display:flex;gap:2px;padding:0 12px;border-bottom:1px solid var(--line)}
+.tab{flex:1 1 0;border:0;background:transparent;padding:6px 4px 7px;font:500 12.5px/1.2 var(--ui);color:var(--ink-2);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--ink)}
+#groups{padding:0 8px 8px}
+.group{display:none}
+.group.on{display:block}
+.group h2{display:none;margin:0;font:500 11px/1.2 var(--ui);letter-spacing:.09em;text-transform:uppercase;color:var(--ink-2);padding:8px 6px 0}
+.panel{display:flex;justify-content:center;gap:1px;padding-top:4px}
+.cord{flex:1 1 0;min-width:30px;max-width:60px;display:flex;flex-direction:column;align-items:center;touch-action:none;-webkit-user-select:none;user-select:none;cursor:grab;border-radius:8px;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;--v:0;--t:0;--travel:calc(var(--track) - 46px)}
+.cord:active{cursor:grabbing}
+.cord.sel{background:color-mix(in srgb,var(--ink) 9%,transparent)}
+.cord.gap{margin-left:10px}
+.track{position:relative;width:100%;height:var(--track)}
+.track::before{content:"";position:absolute;left:30%;right:30%;top:4px;border-top:2px solid var(--line)}
+.track::after{content:"";position:absolute;left:50%;top:6px;bottom:6px;border-left:1px dashed var(--line)}
+.thread{position:absolute;left:50%;top:5px;width:calc(1.5px + 1.5px*var(--t));transform:translateX(-50%);height:calc(8px + var(--v)*var(--travel));background:var(--c);opacity:calc(.45 + .55*var(--t));border-radius:1px}
+.ring{position:absolute;left:50%;top:calc(16px + var(--v)*var(--travel));width:26px;height:26px;margin-left:-13px;border-radius:50%;border:3.5px solid var(--steel);box-shadow:inset 0 0 0 1px var(--steel-hi),0 1px 2px rgba(0,0,0,.28)}
+.ring::before{content:"";position:absolute;left:50%;top:-9px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:var(--c)}
+.cord.sel .ring{border-color:var(--ink)}
+.cord.max .ring{border-color:var(--warn)}
+.cord.held{background:color-mix(in srgb,var(--c) 16%,transparent)}
+.cord.held .ring{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--steel-hi),0 0 0 2px var(--ink),0 0 0 6px color-mix(in srgb,var(--c) 38%,transparent)}
+.cord.held .thread{opacity:1;width:3px}
+.lab{display:flex;flex-direction:column;align-items:center;gap:1px;padding:0 0 5px;text-align:center}
+.lab b{font:600 12px/1.1 var(--ui);letter-spacing:.02em}
+.lab span{font:400 10.5px/1.1 var(--ui);color:var(--ink-2)}
+#nogl{padding:24px 16px;font:400 15px/1.4 var(--ui)}
+
+/* wide screens: every group at once */
+@media (min-width:1180px){
+  #tabs{display:none}
+  #groups{display:flex;gap:16px;justify-content:center;padding:0 16px 10px}
+  .group,.group.on{display:block;flex:0 1 auto}
+  .group h2{display:block;text-align:center;border-bottom:1px solid var(--line);padding-bottom:5px}
+  .cord{flex:0 0 40px}
+  #info{height:66px}
+  #info .note{-webkit-line-clamp:2}
+  h1{font-size:26px}
+}
+/* narrow screens: stack the stage buttons in the two bottom corners so the rings between them stay in view */
+@media (max-width:700px){
+  .overlay{flex-wrap:nowrap}
+  .seg{flex-direction:column;border-radius:14px}
+  .seg button{padding:6px 12px;text-align:left}
+  .toggles{flex-direction:column;align-items:stretch;gap:5px}
+  .tg{text-align:left}
+}
+
+/* a phone on its side: specimen left, cords right */
+@media (max-height:520px) and (min-width:600px){
+  #app{display:grid;grid-template-columns:minmax(0,1fr) minmax(330px,46%);grid-template-rows:auto minmax(0,1fr)}
+  .bar{grid-column:1 / 3;padding:4px 16px}
+  h1{font-size:18px}
+  #stage{grid-column:1;grid-row:2;min-height:0;border-bottom:0}
+  #deck{grid-column:2;grid-row:2;min-height:0;overflow-y:auto;border-left:1px solid var(--line)}
+  #info{height:70px}
+  #info .note{-webkit-line-clamp:2}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="bar">
+    <div class="title">
+      <h1>Hand tendon puppet</h1>
+      <p>Right forearm and hand</p>
+    </div>
+    <div class="actions">
+      <button type="button" id="btn-release" class="btn">Release all</button>
+    </div>
+  </header>
+
+  <main id="stage">
+    <canvas id="gl" aria-label="3D model of the forearm and hand. Drag to turn it, pinch or scroll to zoom, drag a ring to pull its tendon."></canvas>
+    <div id="tags" hidden></div>
+    <p id="hint">Drag to turn. Pinch or scroll to zoom. Pull a ring.</p>
+    <div class="overlay">
+      <div class="seg" role="group" aria-label="View">
+        <button type="button" data-view="palm" aria-pressed="true">Palm</button>
+        <button type="button" data-view="back" aria-pressed="false">Back</button>
+        <button type="button" data-view="side" aria-pressed="false">Side</button>
+      </div>
+      <div class="toggles">
+        <button type="button" id="tg-hold" class="tg" aria-pressed="true" title="When on, a cord stays where you leave it. When off, it springs back.">Hold</button>
+        <button type="button" id="tg-link" class="tg" aria-pressed="false" title="Move the same tendon of all four fingers together.">All 4</button>
+        <button type="button" id="tg-multi" class="tg" aria-pressed="false" title="Pick several: tap cords, rings or tendons to add them, then drag one and they all move. Shift-click does the same.">Group</button>
+        <button type="button" id="tg-labels" class="tg" aria-pressed="false" title="Name the joints and straps.">Labels</button>
+      </div>
+    </div>
+  </main>
+
+  <section id="deck" aria-label="Tendon cords">
+    <div id="poses" role="group" aria-label="Poses"></div>
+    <div id="info" aria-live="polite">
+      <span class="sw" id="info-sw"></span>
+      <div class="txt">
+        <div class="name" id="info-name">Pull a cord</div>
+        <div class="note" id="info-note">Each cord is one tendon. Drag its ring down and the joints it crosses follow, until ligaments and the other tendons stop them.</div>
+      </div>
+      <div class="num" id="info-num"></div>
+    </div>
+    <div id="tabs" role="tablist" aria-label="Tendon groups"></div>
+    <div id="groups"></div>
+  </section>
+</div>
+<p id="nogl" hidden>This model needs WebGL, which this browser has switched off or does not support.</p>
+
+<script src="../../assets/lib/three.min.js"></script>
+<script>
+/* ------------------------------------------------------------------
+   Tendon solver.
+   Joints are springs with limits. Each tendon crosses several joints with
+   a moment arm (mm). Pulling a tendon stretches a stiff series spring;
+   an unpulled tendon is a soft passive muscle. The pose is the minimum of
+   the total elastic energy, reached through a damped implicit step.
+   Units: mm, N, radians.
+------------------------------------------------------------------- */
+(function (root) {
+  'use strict';
+  var D = Math.PI / 180;
+  var FINGERS = ['index', 'middle', 'ring', 'little'];
+  var FINGER_LABEL = ['Index', 'Middle', 'Ring', 'Little'];
+
+  function build() {
+    var dofs = [], ix = {};
+    function dof(id, rest, lo, hi, k, visc) {
+      ix[id] = dofs.length;
+      dofs.push({ id: id, rest: rest * D, lo: lo * D, hi: hi * D, k: k, c: (visc || 0.22) * k });
+    }
+
+    // forearm and wrist
+    dof('pron', 12, 0, 150, 260, 0.3);          // pronation, from full supination
+    dof('wf', -8, -70, 80, 1500);               // wrist flexion (+) / extension (-)
+    dof('wd', -4, -35, 22, 2100);               // radial (+) / ulnar (-) deviation
+    // fingers: knuckle flexion, knuckle spread (radial +), middle joint, tip joint
+    FINGERS.forEach(function (f, i) {
+      dof(f + '.mcpF', [22, 27, 32, 37][i], -28, 90, 70);
+      dof(f + '.mcpA', [-6, -1, 4, 9][i], [-11, -9, -8, -17][i], [14, 7, 8, 16][i], 110);
+      dof(f + '.pip', [26, 32, 36, 40][i], 0, 106, 42);
+      dof(f + '.dip', [9, 11, 13, 15][i], -5, 72, 30);
+    });
+    dof('cmc4', 2, -2, 12, 900);                // ring metacarpal
+    dof('cmc5', 4, -3, 24, 420);                // little metacarpal
+    // thumb: saddle joint (two axes), knuckle, tip joint
+    dof('thumb.cmcF', 0, -26, 40, 95);
+    dof('thumb.cmcA', 0, -24, 36, 95);
+    dof('thumb.mcp', 8, -8, 58, 85);
+    dof('thumb.ip', 10, -10, 82, 42);
+
+    var tendons = [];
+    function tendon(o) {
+      o.index = tendons.length;
+      tendons.push(o);
+    }
+    var WD = [1.5, 0, -1, -2.5];                // finger tendons' small deviation arms at the wrist
+
+    // ---- finger flexors -------------------------------------------
+    FINGERS.forEach(function (f, i) {
+      var arms = {}; arms.wf = 13; arms.wd = WD[i];
+      arms[f + '.mcpF'] = 11; arms[f + '.pip'] = 8; arms[f + '.dip'] = 5;
+      if (i === 2) arms.cmc4 = 5; if (i === 3) arms.cmc5 = 6;
+      tendon({ id: 'FDP.' + f, abbr: 'FDP', digit: FINGER_LABEL[i], finger: i, quad: 'FDP', group: 'flex', hue: 'fdp',
+        latin: 'Flexor digitorum profundus', pmax: 44, kc: 14, km: 0.45, slack: 2, fmax: 70, arms: arms,
+        note: 'Runs to the fingertip bone. The only flexor of the last joint, it rolls the whole finger up and drags the wrist forward with it.' });
+    });
+    FINGERS.forEach(function (f, i) {
+      var arms = {}; arms.wf = 14.5; arms.wd = WD[i];
+      arms[f + '.mcpF'] = 12.5; arms[f + '.pip'] = 6.5;
+      if (i === 2) arms.cmc4 = 5; if (i === 3) arms.cmc5 = 6;
+      tendon({ id: 'FDS.' + f, abbr: 'FDS', digit: FINGER_LABEL[i], finger: i, quad: 'FDS', group: 'flex', hue: 'fds',
+        latin: 'Flexor digitorum superficialis', pmax: 34, kc: 14, km: 0.45, slack: 2, fmax: 60, arms: arms,
+        note: 'Stops at the middle phalanx. Bends the middle joint and the knuckle and leaves the fingertip joint free.' });
+    });
+
+    // ---- finger extensors and intrinsics --------------------------
+    FINGERS.forEach(function (f, i) {
+      var arms = {}; arms.wf = -13; arms.wd = [2, 0.5, -1, -3][i];
+      arms[f + '.mcpF'] = -9; arms[f + '.pip'] = -3.5; arms[f + '.dip'] = -1.2;
+      if (i === 2) arms.cmc4 = -3; if (i === 3) arms.cmc5 = -3;
+      tendon({ id: 'ED.' + f, abbr: 'ED', digit: FINGER_LABEL[i], finger: i, quad: 'ED', group: 'ext', hue: 'ed',
+        latin: 'Extensor digitorum', pmax: 21, kc: 14, km: 0.35, slack: 2, fmax: 45, arms: arms,
+        note: 'Lifts the knuckle first, then straightens the finger through the extensor hood. It also tips the wrist back.' });
+    });
+    FINGERS.forEach(function (f, i) {
+      var arms = {};
+      arms[f + '.mcpF'] = 7; arms[f + '.pip'] = -3.5; arms[f + '.dip'] = -2;
+      tendon({ id: 'INT.' + f, abbr: 'LUM', digit: FINGER_LABEL[i], finger: i, quad: 'INT', group: 'ext', hue: 'intr',
+        latin: 'Lumbrical and interossei', pmax: 14, kc: 12, km: 0.25, slack: 4, fmax: 35, arms: arms,
+        note: 'Small muscles inside the hand. They bend the knuckle while straightening the two finger joints: the flat, duck-bill hand.' });
+    });
+
+    // ---- wrist and forearm ----------------------------------------
+    tendon({ id: 'FCR', abbr: 'FCR', digit: 'Radial', group: 'wrist', hue: 'wflex', latin: 'Flexor carpi radialis',
+      pmax: 24, kc: 70, km: 2.2, slack: 3, fmax: 320, arms: { wf: 15, wd: 7 },
+      note: 'Bends the wrist forward and a little toward the thumb. Pull it with FCU for a straight bend.' });
+    tendon({ id: 'FCU', abbr: 'FCU', digit: 'Ulnar', group: 'wrist', hue: 'wflex', latin: 'Flexor carpi ulnaris',
+      pmax: 24, kc: 70, km: 2.2, slack: 3, fmax: 320, arms: { wf: 15, wd: -17 },
+      note: 'Inserts through the pisiform. Bends the wrist forward and toward the little finger, the hammering motion.' });
+    tendon({ id: 'ECRL', abbr: 'ECRL', digit: 'Long', group: 'wrist', hue: 'wext', latin: 'Extensor carpi radialis longus',
+      pmax: 18, kc: 70, km: 2.2, slack: 3, fmax: 320, arms: { wf: -8, wd: 17 },
+      note: 'To the base of the index metacarpal. Tips the wrist back and strongly toward the thumb.' });
+    tendon({ id: 'ECRB', abbr: 'ECRB', digit: 'Short', group: 'wrist', hue: 'wext', latin: 'Extensor carpi radialis brevis',
+      pmax: 20, kc: 70, km: 2.2, slack: 3, fmax: 320, arms: { wf: -14, wd: 9 },
+      note: 'To the base of the middle metacarpal. The main wrist extensor, and the brace that holds the wrist back while you grip.' });
+    tendon({ id: 'ECU', abbr: 'ECU', digit: 'Ulnar', group: 'wrist', hue: 'wext', latin: 'Extensor carpi ulnaris',
+      pmax: 12, kc: 70, km: 2.2, slack: 3, fmax: 320, arms: { wf: -6, wd: -20 },
+      note: 'To the base of the little metacarpal. Tips the wrist toward the little finger and a little back.' });
+    tendon({ id: 'PRON', abbr: 'PRO', digit: 'Prone', group: 'wrist', hue: 'rot', latin: 'Pronator teres and quadratus',
+      pmax: 28, kc: 40, km: 0, slack: 0, fmax: 130, arms: { pron: 11 },
+      note: 'Roll the radius across the ulna. The radius turns on the ulnar head and carries the whole hand palm down.' });
+    tendon({ id: 'SUP', abbr: 'SUP', digit: 'Supine', group: 'wrist', hue: 'rot', latin: 'Biceps brachii and supinator',
+      pmax: 28, kc: 40, km: 0, slack: 0, fmax: 130, arms: { pron: -11 },
+      note: 'The biceps tendon is wound around the radius like string on a spool. Pulling it unwinds the bone and turns the palm up.' });
+
+    // ---- thumb ----------------------------------------------------
+    tendon({ id: 'FPL', abbr: 'FPL', digit: 'Flexor', group: 'thumb', hue: 'fpl', latin: 'Flexor pollicis longus',
+      pmax: 26, kc: 14, km: 0.45, slack: 2, fmax: 60, arms: { wf: 11, wd: 1, 'thumb.cmcF': 8, 'thumb.cmcA': -1, 'thumb.mcp': 10, 'thumb.ip': 7 },
+      note: 'Runs to the tip of the thumb and bends its last joint, then the knuckle.' });
+    tendon({ id: 'EPL', abbr: 'EPL', digit: 'Long', group: 'thumb', hue: 'text', latin: 'Extensor pollicis longus',
+      pmax: 14, kc: 14, km: 0.3, slack: 2, fmax: 40, arms: { wf: -6, wd: 5, 'thumb.cmcF': -7, 'thumb.cmcA': -7, 'thumb.mcp': -7, 'thumb.ip': -4.5 },
+      note: 'Turns around Lister\u2019s tubercle on the radius. Straightens the thumb tip and pulls the thumb back level with the palm.' });
+    tendon({ id: 'EPB', abbr: 'EPB', digit: 'Short', group: 'thumb', hue: 'text', latin: 'Extensor pollicis brevis',
+      pmax: 12, kc: 14, km: 0.3, slack: 2, fmax: 40, arms: { wf: -1.5, wd: 11, 'thumb.cmcF': -10, 'thumb.cmcA': 3, 'thumb.mcp': -7 },
+      note: 'Stops at the thumb knuckle. Straightens it and swings the thumb out to the side. One edge of the anatomical snuffbox.' });
+    tendon({ id: 'APL', abbr: 'APL', digit: 'Abduct', group: 'thumb', hue: 'text', latin: 'Abductor pollicis longus',
+      pmax: 11, kc: 14, km: 0.3, slack: 2, fmax: 40, arms: { wf: 2, wd: 14, 'thumb.cmcF': -9, 'thumb.cmcA': 7 },
+      note: 'To the base of the thumb metacarpal. Swings the thumb out at the saddle joint and tilts the wrist toward the thumb.' });
+    tendon({ id: 'THEN', abbr: 'APB', digit: 'Thenar', group: 'thumb', hue: 'intr', latin: 'Abductor pollicis brevis and opponens',
+      pmax: 11, kc: 12, km: 0.25, slack: 4, fmax: 40, arms: { 'thumb.cmcA': 14, 'thumb.cmcF': 4, 'thumb.mcp': 3 },
+      note: 'The ball of the thumb. Lifts the thumb in front of the palm and rolls it round to face the fingers.' });
+    tendon({ id: 'ADD', abbr: 'ADP', digit: 'Adduct', group: 'thumb', hue: 'intr', latin: 'Adductor pollicis',
+      pmax: 12, kc: 12, km: 0.25, slack: 4, fmax: 40, arms: { 'thumb.cmcA': -13, 'thumb.cmcF': 6, 'thumb.mcp': 4 },
+      note: 'From the middle metacarpal to the thumb. Clamps the thumb against the palm: the power in a key pinch.' });
+    tendon({ id: 'SPREAD', abbr: 'DI', digit: 'Spread', group: 'thumb', hue: 'intr', latin: 'Dorsal interossei and abductor digiti minimi',
+      pmax: 6, kc: 12, km: 0.2, slack: 3, fmax: 30,
+      arms: { 'index.mcpA': 6, 'ring.mcpA': -6, 'little.mcpA': -7 },
+      note: 'Fan the fingers away from the middle finger. The middle finger has one on each side, so it stays put.' });
+    tendon({ id: 'CLOSE', abbr: 'PI', digit: 'Close', group: 'thumb', hue: 'intr', latin: 'Palmar interossei',
+      pmax: 6, kc: 12, km: 0.2, slack: 3, fmax: 30,
+      arms: { 'index.mcpA': -6, 'ring.mcpA': 6, 'little.mcpA': 6 },
+      note: 'Draw the fingers in against the middle finger.' });
+
+    var nD = dofs.length, nT = tendons.length;
+    var R = new Float64Array(nT * nD);
+    tendons.forEach(function (t, i) {
+      Object.keys(t.arms).forEach(function (id) {
+        if (!(id in ix)) throw new Error('unknown joint ' + id);
+        R[i * nD + ix[id]] = t.arms[id];
+      });
+    });
+    return { dofs: dofs, ix: ix, tendons: tendons, R: R, nD: nD, nT: nT };
+  }
+
+  function HandSim() {
+    var m = build();
+    this.dofs = m.dofs; this.ix = m.ix; this.tendons = m.tendons;
+    this.R = m.R; this.nD = m.nD; this.nT = m.nT;
+    this.tix = {};
+    for (var i = 0; i < this.nT; i++) this.tix[this.tendons[i].id] = i;
+    this.theta = new Float64Array(this.nD);
+    this.pull = new Float64Array(this.nT);       // mm of cord drawn in by the user
+    this.tension = new Float64Array(this.nT);    // N
+    this.excursion = new Float64Array(this.nT);  // mm the tendon has actually travelled (+ = proximally)
+    this.moved = 1;
+    this._g = new Float64Array(this.nD);
+    this._H = new Float64Array(this.nD * this.nD);
+    this._kap = new Float64Array(this.nT);
+    this._prev = new Float64Array(this.nD);
+    for (var j = 0; j < this.nD; j++) this.theta[j] = this.dofs[j].rest;
+  }
+
+  var RAMP = 3;   // mm of pull over which a cord goes from relaxed muscle to firm string
+
+  // gradient and Gauss-Newton Hessian of the elastic energy at the current pose
+  HandSim.prototype._assemble = function () {
+    var nD = this.nD, nT = this.nT, R = this.R, th = this.theta, g = this._g, H = this._H;
+    var i, j, l, d;
+    H.fill(0);
+    for (j = 0; j < nD; j++) {
+      d = this.dofs[j];
+      var x = th[j] - d.rest, klim = Math.max(200 * d.k, 40000);
+      g[j] = d.k * x; H[j * nD + j] = d.k;
+      if (th[j] > d.hi) { g[j] += klim * (th[j] - d.hi); H[j * nD + j] += klim; }
+      else if (th[j] < d.lo) { g[j] += klim * (th[j] - d.lo); H[j * nD + j] += klim; }
+    }
+    for (i = 0; i < nT; i++) {
+      var t = this.tendons[i], e = 0, row = i * nD;
+      for (j = 0; j < nD; j++) if (R[row + j] !== 0) e += R[row + j] * (th[j] - this.dofs[j].rest);
+      var T = 0, kap = 0;
+      var xs = -e - t.slack;                       // passive stretch of the relaxed muscle
+      if (xs > 0 && t.km > 0) { T += t.km * xs; kap += t.km; }
+      var p = this.pull[i];
+      if (p > 0) {
+        var a = Math.min(1, p / RAMP), y = p - e;  // stretch of the pulled cord
+        if (y > 0) {
+          var f = a * t.kc * y;
+          if (f < t.fmax) { T += f; kap += a * t.kc; }
+          else T += t.fmax;                       // the muscle is at full strength: the cord gives
+        }
+      }
+      this.tension[i] = T; this.excursion[i] = e; this._kap[i] = kap;
+      if (T !== 0) for (j = 0; j < nD; j++) if (R[row + j] !== 0) g[j] -= T * R[row + j];
+      if (kap !== 0) {
+        for (j = 0; j < nD; j++) {
+          var rj = R[row + j]; if (rj === 0) continue;
+          for (l = 0; l < nD; l++) { var rl = R[row + l]; if (rl !== 0) H[j * nD + l] += kap * rj * rl; }
+        }
+      }
+    }
+  };
+
+  // solve A x = b for symmetric positive definite A (in place, Cholesky)
+  function solveSPD(A, b, n) {
+    var i, j, k, s;
+    for (j = 0; j < n; j++) {
+      s = A[j * n + j];
+      for (k = 0; k < j; k++) s -= A[j * n + k] * A[j * n + k];
+      s = Math.sqrt(Math.max(s, 1e-9)); A[j * n + j] = s;
+      for (i = j + 1; i < n; i++) {
+        var v = A[i * n + j];
+        for (k = 0; k < j; k++) v -= A[i * n + k] * A[j * n + k];
+        A[i * n + j] = v / s;
+      }
+    }
+    for (i = 0; i < n; i++) { s = b[i]; for (k = 0; k < i; k++) s -= A[i * n + k] * b[k]; b[i] = s / A[i * n + i]; }
+    for (i = n - 1; i >= 0; i--) { s = b[i]; for (k = i + 1; k < n; k++) s -= A[k * n + i] * b[k]; b[i] = s / A[i * n + i]; }
+    return b;
+  }
+
+  // total elastic energy at pose th (same terms as _assemble)
+  HandSim.prototype._energy = function (th) {
+    var nD = this.nD, nT = this.nT, R = this.R, E = 0, i, j, d;
+    for (j = 0; j < nD; j++) {
+      d = this.dofs[j];
+      var x = th[j] - d.rest, klim = Math.max(200 * d.k, 40000);
+      E += 0.5 * d.k * x * x;
+      if (th[j] > d.hi) E += 0.5 * klim * (th[j] - d.hi) * (th[j] - d.hi);
+      else if (th[j] < d.lo) E += 0.5 * klim * (th[j] - d.lo) * (th[j] - d.lo);
+    }
+    for (i = 0; i < nT; i++) {
+      var t = this.tendons[i], e = 0, row = i * nD;
+      for (j = 0; j < nD; j++) if (R[row + j] !== 0) e += R[row + j] * (th[j] - this.dofs[j].rest);
+      var xs = -e - t.slack;
+      if (xs > 0 && t.km > 0) E += 0.5 * t.km * xs * xs;
+      var p = this.pull[i];
+      if (p > 0) {
+        var a = Math.min(1, p / RAMP), y = p - e;
+        if (y > 0) {
+          var k = a * t.kc, f = k * y;
+          E += f < t.fmax ? 0.5 * k * y * y : t.fmax * y - 0.5 * t.fmax * t.fmax / k;
+        }
+      }
+    }
+    return E;
+  };
+
+  // One damped implicit step of length dt seconds: minimise
+  //   E(th) + sum c/(2 dt) (th - prev)^2
+  // by Newton steps with a backtracking line search (the energy is convex but
+  // only piecewise quadratic). Returns the largest joint change in radians.
+  HandSim.prototype.step = function (dt) {
+    var nD = this.nD, th = this.theta, prev = this._prev, g = this._g, H = this._H, j, it;
+    var trial = this._trial || (this._trial = new Float64Array(nD));
+    var self = this;
+    prev.set(th);
+    function total(v) {
+      var F = self._energy(v);
+      for (var q = 0; q < nD; q++) { var dq = v[q] - prev[q]; F += 0.5 * self.dofs[q].c / dt * dq * dq; }
+      return F;
+    }
+    for (it = 0; it < 12; it++) {
+      this._assemble();
+      var gn = 0, slope = 0;
+      for (j = 0; j < nD; j++) {
+        var c = this.dofs[j].c / dt;
+        g[j] += c * (th[j] - prev[j]);
+        H[j * nD + j] += c;
+        gn = Math.max(gn, Math.abs(g[j]));
+      }
+      if (gn < 1e-4) break;
+      var grad = this._grad || (this._grad = new Float64Array(nD));
+      grad.set(g);
+      for (j = 0; j < nD; j++) g[j] = -g[j];
+      solveSPD(H, g, nD);                               // g now holds the Newton direction
+      for (j = 0; j < nD; j++) slope += grad[j] * g[j];
+      var F0 = total(th), s = 1, ok = false;
+      for (var ls = 0; ls < 14; ls++) {
+        for (j = 0; j < nD; j++) trial[j] = th[j] + s * g[j];
+        if (total(trial) <= F0 + 1e-4 * s * slope) { ok = true; break; }
+        s *= 0.5;
+      }
+      if (!ok) break;
+      th.set(trial);
+    }
+    this._assemble();
+    var mx = 0;
+    for (j = 0; j < nD; j++) mx = Math.max(mx, Math.abs(th[j] - prev[j]));
+    this.moved = mx;
+    return mx;
+  };
+
+  // run to static equilibrium
+  HandSim.prototype.settle = function () {
+    for (var n = 0; n < 200; n++) if (this.step(1) < 1e-8) break;
+    return this;
+  };
+
+  HandSim.prototype.angle = function (id) { return this.theta[this.ix[id]]; };
+  HandSim.prototype.deg = function (id) { return this.theta[this.ix[id]] / D; };
+  HandSim.FINGERS = FINGERS;
+
+  root.HandSim = HandSim;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+/* Poses: each is a set of cord pulls, as a fraction of that cord's travel.
+   'FDP.*' means all four fingers. The solver turns the pulls into a pose. */
+(function (root) {
+  'use strict';
+  root.HAND_POSES = [
+    { id: 'rest', name: 'Rest', pulls: {},
+      note: 'Nothing is pulled. The fingers still hang in a gentle curl, each a little more than the last, because that is where the relaxed flexors and extensors balance.' },
+    { id: 'fist', name: 'Fist', pulls: { 'FDP.*': 0.63, 'FDS.*': 0.62, THEN: 1, FPL: 0.42, ADD: 0.15, ECRB: 0.3, ECRL: 0.18, ECU: 0.22 },
+      note: 'Both finger flexors, with the wrist extensors bracing the wrist back. Let ECRB go and the same pull folds the wrist forward instead.' },
+    { id: 'point', name: 'Point', pulls: { 'ED.index': 0.75, 'INT.index': 0.35, 'FDP.middle': 0.63, 'FDP.ring': 0.63, 'FDP.little': 0.63, 'FDS.middle': 0.62, 'FDS.ring': 0.62, 'FDS.little': 0.62, THEN: 1, FPL: 0.42, ADD: 0.15, ECRB: 0.3, ECU: 0.2 },
+      note: 'The index is held straight by its extensor and lumbrical while the other three curl under the thumb.' },
+    { id: 'pinch', name: 'Pinch', pulls: { THEN: 1, FPL: 0.5, 'FDP.index': 0.35, 'FDS.index': 0.3, 'INT.index': 0.2, ECRB: 0.25 },
+      note: 'The thenar muscles swing the thumb round on its saddle joint to face the index; the long flexors bring the two tips together.' },
+    { id: 'hook', name: 'Hook', pulls: { 'FDP.*': 0.34, 'FDS.*': 0.1, 'ED.*': 0.7, FCR: 0.1, FCU: 0.12 },
+      note: 'Extensor digitorum lifts the knuckles while the deep flexor still curls the two finger joints: the grip for carrying a bag.' },
+    { id: 'flat', name: 'Duck bill', pulls: { 'INT.*': 0.78, THEN: 0.5, FPL: 0.1 },
+      note: 'Only the small muscles inside the hand. They bend the knuckles and straighten the fingers at the same time.' },
+    { id: 'spread', name: 'Spread', pulls: { 'ED.*': 0.75, 'INT.*': 0.3, SPREAD: 1, EPL: 0.4, EPB: 0.7, APL: 0.8, FCR: 0.12, FCU: 0.12 },
+      note: 'Extensors open the hand and the dorsal interossei fan the fingers away from the middle one.' },
+    { id: 'thumbsup', name: 'Thumbs up', pulls: { 'FDP.*': 0.63, 'FDS.*': 0.62, EPL: 0.7, EPB: 0.8, APL: 0.5, ECRB: 0.3, ECRL: 0.18, ECU: 0.22 },
+      note: 'A fist, with the three tendons on the back of the thumb lifting it clear.' },
+    { id: 'victory', name: 'Victory', pulls: { 'ED.index': 0.75, 'ED.middle': 0.75, 'INT.index': 0.35, 'INT.middle': 0.35, SPREAD: 0.8, 'FDP.ring': 0.63, 'FDP.little': 0.63, 'FDS.ring': 0.62, 'FDS.little': 0.62, THEN: 1, FPL: 0.42, ADD: 0.15, ECRB: 0.3, ECU: 0.2 },
+      note: 'Two fingers extended and spread, two curled, the thumb folded across them.' },
+    { id: 'wristback', name: 'Wrist back', pulls: { ECRL: 0.6, ECRB: 0.75, ECU: 0.6 },
+      note: 'Only the wrist extensors are pulled. The fingers close by themselves because their flexor tendons run out of length. Surgeons call this tenodesis.' },
+    { id: 'wristdown', name: 'Wrist forward', pulls: { FCR: 0.8, FCU: 0.75 },
+      note: 'Only the wrist flexors are pulled. Now it is the extensor tendons that run short, and the fingers open.' },
+    { id: 'turn', name: 'Palm down', pulls: { PRON: 0.95 },
+      note: 'The pronators roll the radius across the ulna and the biceps tendon winds round the radius. Turn the model to see the two bones cross.' }
+  ];
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+/* ------------------------------------------------------------------
+   The specimen: bones, joints and tendon paths of a right forearm and hand.
+   Coordinates are millimetres in the supinated hand: +X toward the thumb,
+   +Y toward the fingertips, +Z out of the palm. The origin is the head of
+   the capitate, which is where the wrist turns.
+------------------------------------------------------------------- */
+(function (root) {
+  'use strict';
+  var T = root.THREE, D = Math.PI / 180, PI = Math.PI;
+  var V3 = T.Vector3;
+  var AX = new V3(1, 0, 0), AY = new V3(0, 1, 0), AZ = new V3(0, 0, 1);
+  var FINGERS = ['index', 'middle', 'ring', 'little'];
+
+  function srgb(hex) { return new T.Color(hex).convertSRGBToLinear(); }
+
+  var HUES = {
+    fdp: 0xc5283d, fds: 0xf07f4e, fpl: 0xe55c9a, wflex: 0xb5552b,
+    ed: 0x2a66e0, wext: 0x9b4fd6, text: 0x18a7d9, intr: 0xe3b11f, rot: 0x8f5a2e
+  };
+
+  // ---------------- geometry helpers ----------------
+  // closed surface swept from rings of points; faces are turned outward by signed volume
+  function sweep(nR, nS, fn) {
+    var pos = new Float32Array((nR + 1) * nS * 3), idx = [], p = [0, 0, 0], i, j, k;
+    for (i = 0; i <= nR; i++) for (j = 0; j < nS; j++) {
+      fn(i, j / nS * PI * 2, p);
+      k = (i * nS + j) * 3; pos[k] = p[0]; pos[k + 1] = p[1]; pos[k + 2] = p[2];
+    }
+    for (i = 0; i < nR; i++) for (j = 0; j < nS; j++) {
+      var a = i * nS + j, b = (i + 1) * nS + j, c = i * nS + (j + 1) % nS, d = (i + 1) * nS + (j + 1) % nS;
+      idx.push(a, b, c, b, d, c);
+    }
+    var vol = 0;
+    for (k = 0; k < idx.length; k += 3) {
+      var A = idx[k] * 3, B = idx[k + 1] * 3, C = idx[k + 2] * 3;
+      vol += pos[A] * (pos[B + 1] * pos[C + 2] - pos[B + 2] * pos[C + 1])
+           - pos[A + 1] * (pos[B] * pos[C + 2] - pos[B + 2] * pos[C])
+           + pos[A + 2] * (pos[B] * pos[C + 1] - pos[B + 1] * pos[C]);
+    }
+    if (vol < 0) for (k = 0; k < idx.length; k += 3) { var t = idx[k + 1]; idx[k + 1] = idx[k + 2]; idx[k + 2] = t; }
+    var g = new T.BufferGeometry();
+    g.setIndex(idx); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.computeVertexNormals();
+    return g;
+  }
+  // open sheet (ligaments, pulleys); drawn double sided
+  function sheet(nu, nv, fn) {
+    var pos = new Float32Array((nu + 1) * (nv + 1) * 3), idx = [], p = [0, 0, 0], i, j;
+    for (i = 0; i <= nu; i++) for (j = 0; j <= nv; j++) {
+      fn(i / nu, j / nv, p);
+      var k = (i * (nv + 1) + j) * 3; pos[k] = p[0]; pos[k + 1] = p[1]; pos[k + 2] = p[2];
+    }
+    for (i = 0; i < nu; i++) for (j = 0; j < nv; j++) {
+      var a = i * (nv + 1) + j, b = a + nv + 1;
+      idx.push(a, b, a + 1, b, b + 1, a + 1);
+    }
+    var g = new T.BufferGeometry();
+    g.setIndex(idx); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.computeVertexNormals();
+    return g;
+  }
+  // corner cutting on a list of equal-length number arrays; end points stay
+  function chaikin(st, n) {
+    for (var it = 0; it < n; it++) {
+      var out = [st[0]];
+      for (var i = 0; i < st.length - 1; i++) {
+        var a = st[i], b = st[i + 1], q = [], r = [];
+        for (var k = 0; k < a.length; k++) { q.push(0.75 * a[k] + 0.25 * b[k]); r.push(0.25 * a[k] + 0.75 * b[k]); }
+        out.push(q, r);
+      }
+      out.push(st[st.length - 1]);
+      st = out;
+    }
+    return st;
+  }
+  // a long bone from stations [y, centre x, centre z, radius x, radius z]
+  function bone(st, nS, smooth) {
+    st = chaikin(st, smooth === undefined ? 2 : smooth);
+    return sweep(st.length - 1, nS || 16, function (i, a, p) {
+      var s = st[i]; p[0] = s[1] + s[3] * Math.cos(a); p[1] = s[0]; p[2] = s[2] + s[4] * Math.sin(a);
+    });
+  }
+  // lumpy ellipsoid for carpal bones and processes
+  function blob(rx, ry, rz, lump, seed) {
+    var n = 10; seed = seed || 0;
+    return sweep(n, 14, function (i, a, p) {
+      var v = i / n * PI, s = Math.sin(v), k = 1 + (lump || 0) * Math.sin(3 * a + seed) * Math.sin(2 * v + seed * 1.7);
+      p[0] = rx * s * Math.cos(a) * k; p[1] = -ry * Math.cos(v); p[2] = rz * s * Math.sin(a) * k;
+    });
+  }
+  // the head of a hinge joint: a waisted pulley lying across the finger
+  function trochlea(r, w) {
+    var n = 12;
+    return sweep(n, 14, function (i, a, p) {
+      var u = i / n * 2 - 1, e = Math.abs(u);
+      var cap = e > 0.7 ? Math.sqrt(Math.max(0, 1 - Math.pow((e - 0.7) / 0.3, 2))) : 1;
+      var rr = r * (0.87 + 0.13 * u * u) * cap;
+      p[0] = u * w / 2; p[1] = rr * Math.cos(a); p[2] = rr * Math.sin(a);
+    });
+  }
+  // cartilage cap on a ball-shaped head, centred on +Y and reaching `reach` radians from it
+  function cap(r, reach) {
+    return sheet(8, 18, function (u, v, p) {
+      var t = u * reach, a = v * PI * 2;
+      p[0] = r * Math.sin(t) * Math.cos(a); p[1] = r * Math.cos(t); p[2] = r * Math.sin(t) * Math.sin(a);
+    });
+  }
+  function add(parent, geo, mat, pos, rot) {
+    var m = new T.Mesh(geo, mat);
+    if (pos) m.position.set(pos[0], pos[1], pos[2]);
+    if (rot) m.rotation.set(rot[0] * D, rot[1] * D, rot[2] * D);
+    parent.add(m); return m;
+  }
+  function basisQuat(y, zHint, rollDeg) {
+    var Y = new V3().fromArray(y).normalize();
+    var Z = new V3().fromArray(zHint); Z.addScaledVector(Y, -Z.dot(Y)).normalize();
+    if (rollDeg) Z.applyAxisAngle(Y, rollDeg * D);
+    var X = new V3().crossVectors(Y, Z);
+    return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(X, Y, Z));
+  }
+
+  // ---------------- a tube that is rewritten every frame ----------------
+  function Tube(maxPts, nRad, mat) {
+    this.maxPts = maxPts; this.nRad = nRad; this.n = 0;
+    this.P = new Float32Array(maxPts * 3);            // centre line, kept for picking
+    this.len = new Float32Array(maxPts);
+    var nv = maxPts * nRad, idx = new Uint16Array((maxPts - 1) * nRad * 6), k = 0, i, j;
+    for (i = 0; i < maxPts - 1; i++) for (j = 0; j < nRad; j++) {
+      var a = i * nRad + j, b = (i + 1) * nRad + j, c = i * nRad + (j + 1) % nRad, d = (i + 1) * nRad + (j + 1) % nRad;
+      idx[k++] = a; idx[k++] = b; idx[k++] = c; idx[k++] = b; idx[k++] = d; idx[k++] = c;
+    }
+    var g = this.geo = new T.BufferGeometry();
+    g.setIndex(new T.BufferAttribute(idx, 1));
+    this.pa = new T.BufferAttribute(new Float32Array(nv * 3), 3); this.pa.setUsage(T.DynamicDrawUsage);
+    this.na = new T.BufferAttribute(new Float32Array(nv * 3), 3); this.na.setUsage(T.DynamicDrawUsage);
+    g.setAttribute('position', this.pa); g.setAttribute('normal', this.na);
+    this.mesh = new T.Mesh(g, mat); this.mesh.frustumCulled = false;
+    this.cs = []; this.sn = [];
+    for (j = 0; j < nRad; j++) { this.cs.push(Math.cos(j / nRad * PI * 2)); this.sn.push(Math.sin(j / nRad * PI * 2)); }
+  }
+  // r0: tendon radius. belly: optional {s0, s1, r} giving a spindle between arc fractions s0..s1
+  Tube.prototype.update = function (n, r0, belly, act, scale) {
+    var P = this.P, pos = this.pa.array, nor = this.na.array, nRad = this.nRad, len = this.len, i, j;
+    this.n = n;
+    len[0] = 0;
+    for (i = 1; i < n; i++) {
+      var dx = P[i * 3] - P[i * 3 - 3], dy = P[i * 3 + 1] - P[i * 3 - 2], dz = P[i * 3 + 2] - P[i * 3 - 1];
+      len[i] = len[i - 1] + Math.sqrt(dx * dx + dy * dy + dz * dz);
+    }
+    var total = len[n - 1] || 1, nx = 0, ny = 0, nz = 1;
+    for (i = 0; i < n; i++) {
+      var i0 = Math.max(0, i - 1) * 3, i1 = Math.min(n - 1, i + 1) * 3;
+      var tx = P[i1] - P[i0], ty = P[i1 + 1] - P[i0 + 1], tz = P[i1 + 2] - P[i0 + 2];
+      var tl = Math.sqrt(tx * tx + ty * ty + tz * tz) || 1; tx /= tl; ty /= tl; tz /= tl;
+      if (i === 0) { if (Math.abs(tz) > 0.9) { nx = 1; ny = 0; nz = 0; } else { nx = 0; ny = 0; nz = 1; } }
+      var dn = nx * tx + ny * ty + nz * tz; nx -= dn * tx; ny -= dn * ty; nz -= dn * tz;
+      var nl = Math.sqrt(nx * nx + ny * ny + nz * nz);
+      if (nl < 1e-5) { nx = ty; ny = -tx; nz = 0; nl = Math.sqrt(nx * nx + ny * ny) || 1; }
+      nx /= nl; ny /= nl; nz /= nl;
+      var bx = ny * tz - nz * ty, by = nz * tx - nx * tz, bz = nx * ty - ny * tx;   // n x t
+      var r = r0;
+      if (belly) {
+        var s = (len[i] / total - belly.s0) / (belly.s1 - belly.s0);
+        if (s > 0 && s < 1) r = r0 + (belly.r * (1 + 0.55 * act) - r0) * Math.pow(Math.sin(PI * s), 1.3);
+      }
+      r *= scale || 1;
+      for (j = 0; j < nRad; j++) {
+        var c = this.cs[j], sn = this.sn[j], k = (i * nRad + j) * 3;
+        var ux = c * nx + sn * bx, uy = c * ny + sn * by, uz = c * nz + sn * bz;
+        nor[k] = ux; nor[k + 1] = uy; nor[k + 2] = uz;
+        pos[k] = P[i * 3] + r * ux; pos[k + 1] = P[i * 3 + 1] + r * uy; pos[k + 2] = P[i * 3 + 2] + r * uz;
+      }
+    }
+    this.pa.needsUpdate = true; this.na.needsUpdate = true;
+    this.geo.setDrawRange(0, Math.max(0, n - 1) * nRad * 6);
+  };
+
+  // ---------------- anatomy tables ----------------
+  var HR = new V3(13, -246, 0);        // centre of the radial head
+  var HU = new V3(-20, -22, -1);       // centre of the ulnar head
+  var AXIS = new V3().subVectors(HU, HR).normalize();   // the forearm turns about this line
+
+  var FDEF = [
+    { base: [12, 15, 0], mcp: [24, 76, 1], roll: -4, L: [40, 23, 17], mc: [6.6, 4.0, 6.6], pp: [3.7, 4.4], mp: [3.1, 3.5], dp: 2.4 },
+    { base: [0, 18, 0], mcp: [3, 78, 0], roll: 0, L: [45, 27, 18], mc: [6.8, 4.1, 6.8], pp: [3.9, 4.6], mp: [3.3, 3.7], dp: 2.5 },
+    { base: [-10, 17, 0], mcp: [-16, 71, 1], roll: 5, L: [42, 26, 18], mc: [6.0, 3.5, 6.2], pp: [3.6, 4.3], mp: [3.0, 3.4], dp: 2.3 },
+    { base: [-19, 14, 1], mcp: [-32, 62, 3.5], roll: 10, L: [33, 19, 16], mc: [5.8, 3.4, 5.6], pp: [3.1, 3.7], mp: [2.6, 3.0], dp: 2.1 }
+  ];
+  var THUMB = { cmc: [25, 13, 9], dir: [0.52, 0.74, 0.42], pulp: [-0.72, 0.18, 0.67], L: [40, 31, 23], mc: [6.4, 4.6, 6.2], pp: [4.2, 4.9], dp: 3.2 };
+
+  // forearm ends of the long tendons (radius frame). w: where it passes the wrist, b: its bead at rest
+  var FORE = {
+    'FDP.index': { w: [5.5, -32, 11.2], b: [11, -120, 27.5] }, 'FDP.middle': { w: [2, -32, 11.2], b: [3, -120, 27.5] },
+    'FDP.ring': { w: [-1.5, -32, 11.2], b: [-5, -120, 27.5] }, 'FDP.little': { w: [-5, -32, 11.2], b: [-13, -120, 27.5] },
+    'FDS.index': { w: [4.5, -32, 13.8], b: [8, -120, 33] }, 'FDS.middle': { w: [1.2, -32, 13.8], b: [0, -120, 33] },
+    'FDS.ring': { w: [-2, -32, 13.8], b: [-8, -120, 33] }, 'FDS.little': { w: [-5, -32, 13.8], b: [-16, -120, 33] },
+    'FPL': { w: [10, -32, 11.4], b: [20, -120, 27.5] },
+    'FCR': { w: [13.5, -32, 12.6], b: [23, -120, 33] }, 'FCU': { w: [-17.5, -32, 12.5], b: [-27, -120, 33] },
+    'ED.index': { w: [4.5, -25, -12.2], b: [8, -120, -25] }, 'ED.middle': { w: [2, -25, -12.2], b: [1, -120, -25] },
+    'ED.ring': { w: [-0.5, -25, -12.2], b: [-6, -120, -25] }, 'ED.little': { w: [-3, -25, -12.2], b: [-13, -120, -25] },
+    'ECRL': { w: [16.5, -25, -10.4], b: [27, -120, -25] }, 'ECRB': { w: [12, -25, -11.4], b: [19, -120, -25] },
+    'ECU': { w: [-23, -25, -11], b: [-29, -120, -25] },
+    'EPL': { w: [7.2, -25, -12.3], b: [3, -120, -18] }, 'EPB': { w: [24.2, -22, -2.8], b: [12, -120, -18] },
+    'APL': { w: [24.2, -22, 0.2], b: [20, -120, -18] }
+  };
+  var TUN_FDP = [6.5, 2.5, -1.5, -5.5], TUN_FDS = [5, 1.5, -2, -5];      // places in the carpal tunnel
+  // Where each bead rests along its tendon (y, mm). The rings are staggered so none sits on another:
+  // one row per finger stepping up the forearm from index to little, the superficial flexor half a step
+  // behind the deep one, the thumb's tendons nearest the wrist and the wrist movers out at the edges.
+  var ROW = {
+    'FDP.index': -100, 'FDP.middle': -116, 'FDP.ring': -132, 'FDP.little': -148,
+    'FDS.index': -108, 'FDS.middle': -124, 'FDS.ring': -140, 'FDS.little': -156,
+    'ED.index': -100, 'ED.middle': -116, 'ED.ring': -132, 'ED.little': -148,
+    'FPL': -88, 'FCR': -124, 'FCU': -140,
+    'EPL': -84, 'EPB': -96, 'APL': -108, 'ECRB': -124, 'ECRL': -140, 'ECU': -140
+  };
+
+  // ---------------- the hand ----------------
+  function Hand(sim) {
+    this.sim = sim;
+    var rig = this.rig = new T.Group();
+    var seg = this.seg = {};
+    var self = this;
+    var matBone = new T.MeshStandardMaterial({ color: srgb(0xe3d6b9), roughness: 0.7, metalness: 0 });
+    var matCart = new T.MeshStandardMaterial({ color: srgb(0xc9dbe0), roughness: 0.3, metalness: 0, side: T.DoubleSide });
+    var matLig = new T.MeshStandardMaterial({ color: srgb(0xfff4d6), roughness: 0.5, transparent: true, opacity: 0.26, side: T.DoubleSide, depthWrite: false });
+    var matSteel = new T.MeshStandardMaterial({ color: srgb(0xd3dcde), roughness: 0.25, metalness: 0.25 });
+    this.matLig = matLig; this.matSteel = matSteel;
+    // highlight outline: the same geometry pushed out along its normals and drawn from the inside
+    function outlineMat(width) {
+      var m = new T.MeshBasicMaterial({ color: 0x0f2e2a, side: T.BackSide });
+      m.userData.outline = { value: width };
+      m.onBeforeCompile = function (shader) {
+        shader.uniforms.outline = m.userData.outline;
+        shader.vertexShader = 'uniform float outline;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\ttransformed += normal * outline;');
+      };
+      m.customProgramCacheKey = function () { return 'outline'; };
+      return m;
+    }
+    var matOut = this.matOut = [null, outlineMat(0.9), outlineMat(1.7)];   // [none, selected, being moved]
+
+    function group(name, parent, pos, quat) {
+      var g = new T.Group();
+      if (pos) g.position.set(pos[0], pos[1], pos[2]);
+      if (quat) g.quaternion.copy(quat);
+      parent.add(g); seg[name] = g; g.userData.q0 = g.quaternion.clone();
+      return g;
+    }
+
+    // ---- forearm ----
+    var ulna = group('ulna', rig);
+    var radius = group('radius', rig);
+    add(ulna, bone([
+      [-275, -9, -6, 0.05, 0.05], [-274, -9, -6, 7, 8], [-268, -9, -6, 9.5, 11], [-258, -9, -8, 9.5, 8.5],
+      [-248, -9, -4, 10, 11], [-238, -10, -4, 9, 9.5], [-225, -11.5, -5, 7.5, 8], [-190, -15, -7, 6.6, 6.8],
+      [-140, -18.5, -8, 6.0, 6.2], [-90, -20, -6.5, 5.4, 5.6], [-50, -20.5, -3.5, 5.0, 5.2], [-32, -20.3, -1.5, 5.6, 5.8],
+      [-26, -20, -1, 7.8, 7.8], [-21, -20, -1, 8, 8], [-19.4, -20, -1, 6, 6], [-19.2, -20, -1, 0.05, 0.05]
+    ]), matBone);
+    add(ulna, blob(8.5, 9, 6, 0.04, 1), matBone, [-9, -249, 4.5]);            // coronoid process
+    add(ulna, blob(2.6, 5.2, 2.6), matBone, [-25.5, -17, -4]);            // ulnar styloid
+    add(ulna, blob(7.5, 2.2, 7.5), matCart, [-20, -19.9, -1]);
+
+    add(radius, bone([
+      [-242.5, 13, 0, 0.05, 0.05], [-242, 13, 0, 6.5, 6.5], [-236, 13.1, 0.1, 6.4, 6.4], [-230, 13.3, 0.3, 6.3, 6.3],
+      [-222, 13.4, 0.4, 7.2, 7.3], [-208, 14.6, 0.2, 6.7, 6.5], [-180, 16.6, 0, 6.7, 6.2], [-150, 17.8, 0, 6.9, 6.1],
+      [-120, 17.9, 0, 7.3, 6.1], [-90, 16.3, 0, 8.0, 6.3], [-62, 12.6, 0, 9.8, 7.0], [-42, 9.2, 0, 13.0, 8.4],
+      [-28, 7.2, 0, 15.6, 9.6], [-21, 6.8, 0, 16.0, 10.0], [-18.2, 6.8, 0, 15.2, 9.4], [-17.6, 6.8, 0, 9, 5.5], [-17.5, 6.8, 0, 0.05, 0.05]
+    ]), matBone);
+    var headQ = new T.Quaternion().setFromUnitVectors(AY, AXIS);
+    var head = add(radius, bone([
+      [-4.7, 0, 0, 0.05, 0.05], [-4.5, 0, 0, 8.6, 8.6], [-3.3, 0, 0, 11, 11], [3.4, 0, 0, 11, 11], [4.6, 0, 0, 9, 9], [4.8, 0, 0, 0.05, 0.05]
+    ], 22, 1), matCart, [HR.x, HR.y, HR.z]);
+    head.quaternion.copy(headQ);
+    add(radius, blob(3.0, 8, 3.0), matBone, [9.5, -222, 4.4]);            // radial tuberosity, where the biceps inserts
+    add(radius, blob(4.6, 7.5, 5.5, 0.04, 2), matBone, [19.6, -14.5, 0]); // radial styloid
+    add(radius, blob(2.4, 6, 2.2), matBone, [9.6, -25, -9.4]);            // Lister's tubercle
+    add(radius, blob(14.4, 1.5, 8.6), matCart, [6, -17.7, 0]);
+    add(radius, blob(8.5, 1.3, 7), matLig, [-19, -16.6, -0.5]);           // triangular fibrocartilage
+    // extensor retinaculum: the strap that holds the extensor tendons against the wrist
+    add(radius, sheet(22, 3, function (u, v, p) {
+      var a = PI * (-0.12 + 1.12 * u);
+      p[0] = -1 + 30.5 * Math.cos(a); p[2] = -3.5 - 14 * Math.sin(a); p[1] = -31 + 13 * v;
+    }), matLig);
+
+    // ---- wrist: two rows of carpal bones, each taking half the motion ----
+    var cp = group('carpProx', radius), cd = group('carpDist', cp);
+    add(cp, blob(6.5, 11, 6, 0.06, 0.4), matBone, [13.5, -6, 1.5], [22, 0, -36]);   // scaphoid
+    add(cp, blob(7.2, 5.2, 8.2, 0.05, 1.3), matBone, [-0.5, -11, 0]);              // lunate
+    add(cp, blob(6.2, 6, 6, 0.06, 2.2), matBone, [-13.5, -8.5, -0.5], [0, 0, 25]); // triquetrum
+    add(cp, blob(4.2, 4.6, 4.0, 0.05, 3.1), matBone, [-16, -7.5, 9]);              // pisiform
+    add(cd, blob(6.8, 6.4, 6.6, 0.07, 0.9), matBone, [20.5, 7.5, 5.5]);            // trapezium
+    add(cd, blob(5.4, 6, 6.2, 0.06, 1.9), matBone, [11, 9, -0.5]);                 // trapezoid
+    add(cd, blob(6.6, 12.5, 7.2, 0.04, 2.7), matBone, [0, 6, 0]);                  // capitate
+    add(cd, blob(6.6, 9, 6.8, 0.06, 3.6), matBone, [-10.5, 7, 0.5]);               // hamate
+    add(cd, blob(2.6, 4.6, 3.2), matBone, [-11.5, 9, 8.3]);                        // hook of hamate
+    // flexor retinaculum: the roof of the carpal tunnel
+    add(cd, sheet(16, 3, function (u, v, p) {
+      p[0] = -12.5 + 30 * u; p[1] = -3 + 17 * v; p[2] = 10.6 + 4.6 * Math.sin(PI * u);
+    }), matLig);
+
+    // ---- fingers ----
+    function phalanxGeo(L, y0, bx, bz, rS, rH) {
+      return bone([
+        [y0 + 1.3, 0, 0, 0.05, 0.05], [y0 + 0.3, 0, 0, bx * 0.6, bz * 0.6], [y0, 0, 0, bx, bz], [y0 + 2.6, 0, 0, bx, bz * 0.95],
+        [y0 + (L - y0) * 0.3, 0, -0.2, rS * 1.2, rS], [y0 + (L - y0) * 0.56, 0, -0.5, rS, rS * 0.86],
+        [L - rH * 2.0, 0, -0.3, rS * 1.12, rS * 0.9], [L - rH * 0.95, 0, 0, rH * 1.05, rH * 0.92],
+        [L - rH * 0.15, 0, 0, rH * 0.85, rH * 0.8], [L + rH * 0.1, 0, 0, 0.05, 0.05]
+      ], 14);
+    }
+    function tipGeo(L, y0, bx, bz, rS) {
+      return bone([
+        [y0 + 1.2, 0, 0, 0.05, 0.05], [y0 + 0.3, 0, 0, bx * 0.6, bz * 0.6], [y0, 0, 0, bx, bz], [y0 + 2.2, 0, 0, bx * 0.96, bz * 0.9],
+        [L * 0.48, 0, -0.2, rS, rS * 0.76], [L * 0.72, 0, -0.2, rS * 0.86, rS * 0.62], [L * 0.89, 0, 0, rS * 1.28, rS * 0.7],
+        [L * 0.98, 0, 0, rS * 0.95, rS * 0.5], [L, 0, 0, 0.05, 0.05]
+      ], 14);
+    }
+    function metacarpalGeo(L, rB, rS, rH) {
+      return bone([
+        [-0.2, 0, 0, 0.05, 0.05], [0.3, 0, 0, rB * 0.9, rB * 0.86], [3.2, 0, 0, rB, rB * 0.92], [9, 0, -0.2, rB * 0.78, rB * 0.78],
+        [L * 0.32, 0, -0.7, rS * 1.08, rS], [L * 0.56, 0, -1.1, rS, rS * 0.95], [L - rH * 2.3, 0, -0.6, rS * 1.15, rS * 1.05],
+        [L - rH * 1.05, 0, 0, rH * 0.88, rH * 0.84], [L - rH * 0.2, 0, 0, rH * 0.75, rH * 0.75], [L + rH * 0.2, 0, 0, 0.05, 0.05]
+      ], 14);
+    }
+    function pulley(parent, y, len, rx, rz) {
+      add(parent, sheet(12, 2, function (u, v, p) {
+        var a = PI * (-0.1 + 1.2 * u);
+        p[0] = rx * Math.cos(a); p[2] = rz * Math.sin(a); p[1] = y + (v - 0.5) * len;
+      }), matLig);
+    }
+    var WF = [0.25, 0.5, 0.75];
+    this.fingers = FDEF.map(function (f, i) {
+      var name = FINGERS[i], base = new V3().fromArray(f.base), mcp = new V3().fromArray(f.mcp);
+      var Lmc = mcp.distanceTo(base), dir = new V3().subVectors(mcp, base);
+      var mc = group(name + '.mc', cd, f.base, basisQuat(dir.toArray(), [0, 0, 1], f.roll));
+      var rH = f.mc[2];
+      add(mc, metacarpalGeo(Lmc, f.mc[0], f.mc[1], rH), matBone);
+      add(mc, new T.SphereGeometry(rH * 0.96, 18, 12), matBone, [0, Lmc, 0]);
+      add(mc, cap(rH, 1.85), matCart, [0, Lmc, 0], [38, 0, 0]);
+      var pp = group(name + '.pp', mc, [0, Lmc, 0]);
+      add(pp, phalanxGeo(f.L[0], rH * 0.62, rH * 1.03, rH * 0.95, f.pp[0], f.pp[1]), matBone);
+      add(pp, trochlea(f.pp[1], f.pp[1] * 2.5), matCart, [0, f.L[0], 0]);
+      var mp = group(name + '.mp', pp, [0, f.L[0], 0]);
+      add(mp, phalanxGeo(f.L[1], f.pp[1] * 0.55, f.pp[1] * 1.28, f.pp[1] * 1.05, f.mp[0], f.mp[1]), matBone);
+      add(mp, trochlea(f.mp[1], f.mp[1] * 2.5), matCart, [0, f.L[1], 0]);
+      var dp = group(name + '.dp', mp, [0, f.L[1], 0]);
+      add(dp, tipGeo(f.L[2], f.mp[1] * 0.55, f.mp[1] * 1.26, f.mp[1] * 1.02, f.dp), matBone);
+      WF.forEach(function (w, k) {
+        group(name + '.mcpW' + k, mc, [0, Lmc, 0]);
+        group(name + '.pipW' + k, pp, [0, f.L[0], 0]);
+      });
+      group(name + '.dipW', mp, [0, f.L[1], 0]);
+      // annular pulleys A1, A2, A4 keep the flexor tendons against the bones
+      pulley(mc, Lmc - 4.5, 6, rH + 0.6, rH + 4.2);
+      pulley(pp, f.L[0] * 0.42, 9, f.pp[0] * 1.2 + 1.6, f.pp[0] + 3.4);
+      pulley(mp, f.L[1] * 0.5, 6, f.mp[0] * 1.2 + 1.5, f.mp[0] + 3.0);
+      return { name: name, def: f, Lmc: Lmc, rMcp: rH + 1.2, rPip: f.pp[1] + 1.2, rDip: f.mp[1] + 1.1 };
+    });
+
+    // ---- thumb ----
+    var tq = basisQuat(THUMB.dir, THUMB.pulp, 0);
+    var saddleFn = function (u, v, p) {
+      var rr = u * 6.6, a = v * PI * 2, x = rr * Math.cos(a), z = rr * Math.sin(a);
+      p[0] = x; p[2] = z; p[1] = (x * x - z * z) * 0.045;
+    };
+    var saddle = add(cd, sheet(6, 20, saddleFn), matCart, [THUMB.cmc[0], THUMB.cmc[1], THUMB.cmc[2]]);
+    saddle.quaternion.copy(tq); saddle.translateY(-1.4);
+    var tmc = group('thumb.mc', cd, THUMB.cmc, tq);
+    add(tmc, bone([
+      [0.6, 0, 0, 0.05, 0.05], [1.0, 0, 0, 5.6, 5.4], [3.5, 0, 0, 6.3, 5.9], [9, 0, -0.2, 5.2, 4.9], [16, 0, -0.6, 4.7, 4.3],
+      [24, 0, -0.7, 4.6, 4.2], [THUMB.L[0] - 12, 0, -0.4, 5.2, 4.7], [THUMB.L[0] - 6, 0, 0, 5.6, 5.2], [THUMB.L[0] - 1, 0, 0, 4.6, 4.6], [THUMB.L[0] + 1.2, 0, 0, 0.05, 0.05]
+    ], 14), matBone);
+    add(tmc, new T.SphereGeometry(THUMB.mc[2] * 0.96, 18, 12), matBone, [0, THUMB.L[0], 0]);
+    add(tmc, cap(THUMB.mc[2], 1.7), matCart, [0, THUMB.L[0], 0], [35, 0, 0]);
+    var tpp = group('thumb.pp', tmc, [0, THUMB.L[0], 0]);
+    add(tpp, phalanxGeo(THUMB.L[1], THUMB.mc[2] * 0.62, THUMB.mc[2] * 1.03, THUMB.mc[2] * 0.95, THUMB.pp[0], THUMB.pp[1]), matBone);
+    add(tpp, trochlea(THUMB.pp[1], THUMB.pp[1] * 2.5), matCart, [0, THUMB.L[1], 0]);
+    var tdp = group('thumb.dp', tpp, [0, THUMB.L[1], 0]);
+    add(tdp, tipGeo(THUMB.L[2], THUMB.pp[1] * 0.55, THUMB.pp[1] * 1.26, THUMB.pp[1] * 1.02, THUMB.dp), matBone);
+    group('thumb.mcpW', tmc, [0, THUMB.L[0], 0]);
+    group('thumb.ipW', tpp, [0, THUMB.L[1], 0]);
+    pulley(tmc, THUMB.L[0] - 4.5, 6, THUMB.mc[2] + 0.6, THUMB.mc[2] + 3.6);
+    pulley(tpp, THUMB.L[1] * 0.5, 8, THUMB.pp[0] * 1.2 + 1.5, THUMB.pp[0] + 3.2);
+
+    // ---------------- tendons ----------------
+    var views = this.views = [];
+    var beadGeo = new T.SphereGeometry(2.3, 14, 10), ringGeo = new T.TorusGeometry(3.7, 0.62, 8, 22);
+    var pale = srgb(0xe6decb);
+
+    function P(name, x, y, z, floor) {
+      if (!seg[name]) throw new Error('no segment ' + name);
+      return { seg: seg[name], p: new V3(x, y, z), floor: floor ? new V3().fromArray(floor) : null };
+    }
+    function view(id, r0) {
+      var t = sim.tendons[sim.tix[id]];
+      var base = srgb(HUES[t.hue]);
+      var mat = new T.MeshStandardMaterial({ color: base.clone(), roughness: 0.42, metalness: 0, emissive: new T.Color(0) });
+      var v = { id: id, index: t.index, base: base, mat: mat, r0: r0, paths: [], bead: null, hex: HUES[t.hue], act: 0 };
+      views[t.index] = v; return v;
+    }
+    function path(v, vias, opt) {
+      var tube = new Tube(128, 8, v.mat);
+      rig.add(tube.mesh);
+      var halo = new T.Mesh(tube.geo, matOut[1]); halo.frustumCulled = false; halo.visible = false; rig.add(halo);
+      var p = { vias: vias, tube: tube, halo: halo, r0: (opt && opt.r0) || v.r0, belly: opt && opt.belly, custom: opt && opt.custom };
+      v.paths.push(p); return p;
+    }
+    // the free end in the forearm: a bead on the tendon and a steel ring to pull it by
+    function bead(v, segName, rest, toward) {
+      var p0 = new V3().fromArray(rest), u = new V3().subVectors(p0, new V3().fromArray(toward)).normalize();
+      var b = { seg: seg[segName], p0: p0, u: u, pos: new V3(), world: new V3(), ringWorld: new V3() };
+      b.mesh = add(seg[segName], beadGeo, v.mat);
+      b.ring = add(seg[segName], ringGeo, matSteel);
+      b.halos = [add(b.mesh, beadGeo, matOut[1]), add(b.ring, ringGeo, matOut[1])];
+      b.halos[0].visible = b.halos[1].visible = false;
+      v.bead = b; return b;
+    }
+    function foreEnd(v) {
+      var f = FORE[v.id], k = (ROW[v.id] - f.w[1]) / (f.b[1] - f.w[1]);      // slide the rest point along the tendon's own line
+      bead(v, 'radius', [f.w[0] + (f.b[0] - f.w[0]) * k, ROW[v.id], f.w[2] + (f.b[2] - f.w[2]) * k], f.w);
+      return [P('radius', f.w[0], f.w[1], f.w[2]), { bead: true }];
+    }
+
+    this.fingers.forEach(function (F, i) {
+      var n = F.name, f = F.def, L = f.L, v, vias;
+      var zB = f.mc[2] * 0.95 + 1.3, zS = f.pp[0] * 0.86 + 1.3, zH = f.pp[1] * 0.92 + 1.2, zM = f.mp[0] * 0.86 + 1.2, zD = f.mp[1] * 0.92 + 1.1;
+      // deep flexor: fingertip to forearm, through the pulleys and the carpal tunnel
+      v = view('FDP.' + n, 1.15);
+      path(v, [
+        P(n + '.dp', 1.0, f.mp[1] * 0.55 + 3.4, f.mp[1] * 0.8 + 0.4),
+        P(n + '.mp', 1.1, L[1] - 4.5, zD), P(n + '.mp', 1.2, L[1] * 0.5, zM), P(n + '.mp', 1.2, 5.5, zH + 0.3),
+        P(n + '.pp', 1.2, L[0] - 5.5, zH), P(n + '.pp', 1.2, L[0] * 0.48, zS), P(n + '.pp', 1.2, 8.5, zB),
+        P(n + '.mc', 1.0, F.Lmc - 6.5, f.mc[2] + 2.0),
+        P('carpDist', TUN_FDP[i], 9, 8.8), P('carpProx', TUN_FDP[i] * 0.9, -7, 9.6, [0, 0, 1])
+      ].concat(foreEnd(v)));
+      // superficial flexor: stops at the middle phalanx
+      v = view('FDS.' + n, 1.15);
+      path(v, [
+        P(n + '.mp', -1.4, L[1] * 0.42, zM - 0.2), P(n + '.mp', -1.3, 5.5, zH + 0.3),
+        P(n + '.pp', -1.3, L[0] - 5.5, zH), P(n + '.pp', -1.3, L[0] * 0.48, zS), P(n + '.pp', -1.3, 8.5, zB),
+        P(n + '.mc', -0.8, F.Lmc - 6.5, f.mc[2] + 2.6),
+        P('carpDist', TUN_FDS[i], 9, 11.6), P('carpProx', TUN_FDS[i] * 0.9, -7, 12.2, [0, 0, 1])
+      ].concat(foreEnd(v)));
+      // extensor: over the back of every joint
+      v = view('ED.' + n, 1.0);
+      vias = [P(n + '.dp', 0, f.mp[1] * 0.55 + 3.2, -(f.mp[1] * 0.8 + 0.5)), P(n + '.dipW', 0, 0, -F.rDip),
+        P(n + '.mp', 0, L[1] - 5, -(zD + 0.1)), P(n + '.mp', 0, L[1] * 0.5, -(zM + 0.4)), P(n + '.mp', 0, 7, -(zH + 0.6))];
+      WF.forEach(function (w, k) { vias.push(P(n + '.pipW' + (2 - k), 0, 0, -F.rPip)); });
+      vias.push(P(n + '.pp', 0, L[0] - 7, -(zH + 0.2)), P(n + '.pp', 0, L[0] * 0.5, -(zS + 0.5)), P(n + '.pp', 0, 10.5, -(zB + 0.2)));
+      WF.forEach(function (w, k) { vias.push(P(n + '.mcpW' + (2 - k), 0, 0, -F.rMcp)); });
+      vias.push(P(n + '.mc', 0, F.Lmc - 9, -(f.mc[2] * 0.84 + 1.5)), P(n + '.mc', 0, F.Lmc * 0.5, -(f.mc[1] + 2.4)), P(n + '.mc', 0, 9, -(f.mc[0] * 0.8 + 1.2)),
+        P('carpProx', [4.5, 2, -0.5, -3][i], -8, -10.4, [0, 0, -1]));
+      path(v, vias.concat(foreEnd(v)));
+      // lumbrical and interossei: a small belly beside the metacarpal, crossing to the back of the finger
+      v = view('INT.' + n, 0.7);
+      path(v, [
+        P(n + '.mc', 2.4, 16, 5.4), P(n + '.mc', 3.4, F.Lmc - 13, 6.0), P(n + '.mcpW1', f.mc[2] - 1.0, 0, 4.4),
+        P(n + '.pp', f.pp[0] + 1.0, 11, 1.2), P(n + '.pp', f.pp[0] - 0.3, L[0] - 9, -(zH - 1.4)),
+        P(n + '.pipW1', 1.5, 0, -F.rPip + 0.3), P(n + '.mp', 0.6, 6.5, -(zH + 0.4))
+      ], { belly: { s0: 0.0, s1: 0.5, r: 2.5 } });
+    });
+
+    // wrist movers
+    var v, f;
+    v = view('FCR', 1.7);
+    path(v, [P('carpDist', 13, 16, 5.5), P('carpDist', 16.5, 5, 9.5), P('carpProx', 15, -8, 9.6, [0, 0, 1])].concat(foreEnd(v)));
+    v = view('FCU', 1.7);
+    path(v, [P('carpProx', -16.4, -6.5, 12.6)].concat(foreEnd(v)));
+    v = view('ECRL', 1.6);
+    path(v, [P('carpDist', 15, 16, -6.4), P('carpProx', 15.5, -7, -9.4, [0, 0, -1])].concat(foreEnd(v)));
+    v = view('ECRB', 1.6);
+    path(v, [P('carpDist', 3.5, 19.5, -7.6), P('carpProx', 8, -7, -10.2, [0, 0, -1])].concat(foreEnd(v)));
+    v = view('ECU', 1.6);
+    path(v, [P('carpDist', -21, 15, -4.6), P('carpProx', -20, -8, -8, [0, 0, -1])].concat(foreEnd(v)));
+
+    // thumb
+    var TL = THUMB.L, tzH = THUMB.pp[1] * 0.92 + 1.2, tzS = THUMB.pp[0] * 0.86 + 1.3, tzB = THUMB.mc[2] * 0.95 + 1.3;
+    var rTm = THUMB.mc[2] + 1.6, rTi = THUMB.pp[1] + 1.4;
+    v = view('FPL', 1.15);
+    path(v, [P('thumb.dp', 0, THUMB.pp[1] * 0.55 + 3.6, THUMB.pp[1] * 0.8 + 0.5),
+      P('thumb.pp', 0, TL[1] - 5.5, tzH), P('thumb.pp', 0, TL[1] * 0.5, tzS), P('thumb.pp', 0, 8.5, tzB),
+      P('thumb.mc', -0.5, TL[0] - 6.5, THUMB.mc[2] + 1.8), P('thumb.mc', -1.5, 12, 7.2),
+      P('carpDist', 11, 7, 9.6), P('carpProx', 10.5, -7, 10, [0, 0, 1])].concat(foreEnd(v)));
+    v = view('EPL', 1.0);
+    path(v, [P('thumb.dp', -0.3, THUMB.pp[1] * 0.55 + 3.2, -(THUMB.pp[1] * 0.8 + 0.5)), P('thumb.ipW', -0.5, 0, -rTi),
+      P('thumb.pp', -0.8, TL[1] - 6, -(tzH + 0.2)), P('thumb.pp', -1.2, TL[1] * 0.5, -(tzS + 0.5)), P('thumb.pp', -1.6, 10.5, -(tzB + 0.2)),
+      P('thumb.mcpW', -2, 0, -rTm), P('thumb.mc', -2.6, TL[0] - 9, -(THUMB.mc[2] * 0.84 + 1.4)), P('thumb.mc', -3.6, 9, -5.9),
+      P('carpDist', 20, 3, -4.6), P('carpProx', 12, -8, -9.6, [0, 0, -1])].concat(foreEnd(v)));
+    v = view('EPB', 1.0);
+    path(v, [P('thumb.pp', 1.2, 10.5, -(tzB + 0.2)), P('thumb.mcpW', 1.6, 0, -rTm),
+      P('thumb.mc', 1.8, TL[0] - 9, -(THUMB.mc[2] * 0.84 + 1.4)), P('thumb.mc', 2.6, 9, -6.0),
+      P('carpProx', 22.6, -8, -3.4, [0.7, 0, -0.7])].concat(foreEnd(v)));
+    v = view('APL', 1.1);
+    path(v, [P('thumb.mc', 4.6, 4, -3.2), P('carpProx', 23.6, -8, 0.4, [1, 0, 0])].concat(foreEnd(v)));
+    v = view('THEN', 1.0);
+    path(v, [P('carpDist', 10, 2, 12.8), P('thumb.mc', 3.6, 24, 6.2), P('thumb.pp', 4.4, 6, 3.4)], { belly: { s0: 0.02, s1: 0.86, r: 3.6 } });
+    path(v, [P('carpDist', 13.5, 6, 12), P('thumb.mc', 5.6, 30, 2.4)], { belly: { s0: 0.05, s1: 0.95, r: 2.8 } });
+    v = view('ADD', 1.0);
+    path(v, [P('carpDist', 1.5, 50, 4.6), P('carpDist', 16, 48, 5.6), P('thumb.pp', -4.4, 6, 3.0)], { belly: { s0: 0.4, s1: 0.97, r: 3.2 } });
+    path(v, [P('carpDist', 2, 22, 7.2), P('carpDist', 14, 30, 7.4), P('thumb.pp', -4.4, 5, 3.6)], { belly: { s0: 0.3, s1: 0.97, r: 2.6 } });
+    // interossei: one small belly on each side that spreads or gathers the fingers
+    function side(v, n, sx, y, z) {
+      var F = self.fingers[FINGERS.indexOf(n)], d = F.def;
+      path(v, [P(n + '.mc', sx * 4.4, y, z), P(n + '.mc', sx * 4.8, F.Lmc - 14, z * 0.8), P(n + '.mcpW1', sx * (d.mc[2] + 0.2), 0, z * 0.5), P(n + '.pp', sx * (d.pp[0] + 1.2), 9.5, z * 0.2)],
+        { belly: { s0: 0.0, s1: 0.72, r: 2.2 } });
+    }
+    v = view('SPREAD', 0.7);
+    side(v, 'index', 1, 14, -2.6); side(v, 'middle', 1, 16, -2.8); side(v, 'middle', -1, 16, -2.8); side(v, 'ring', -1, 14, -2.8); side(v, 'little', -1, 9, 3.2);
+    v = view('CLOSE', 0.7);
+    side(v, 'index', -1, 16, 3.4); side(v, 'ring', 1, 14, 3.4); side(v, 'little', 1, 12, 3.2);
+
+    // forearm rotators
+    v = view('PRON', 1.2);
+    path(v, [P('ulna', -8, -244, 11), P('radius', 22.6, -135, 5.6)], { belly: { s0: 0.05, s1: 0.8, r: 4.4 } });   // pronator teres
+    path(v, [P('ulna', -23.4, -53, 2.6), P('radius', 3, -51, 9.9)], { belly: { s0: 0.05, s1: 0.95, r: 3.0 } });   // pronator quadratus
+    path(v, [P('ulna', -23.4, -41, 2.6), P('radius', 3, -39, 10.8)], { belly: { s0: 0.05, s1: 0.95, r: 3.0 } });
+    v = view('SUP', 1.9);
+    // biceps tendon: inserts on the tuberosity and winds round the neck of the radius as the forearm pronates
+    var guide = new V3(13, -240, 19), bRest = new V3(9.8, -285.6, 24.5);
+    bead(v, 'ulna', bRest.toArray(), guide.toArray());
+    var wrapC = [13.4, 0.4], wrapR = 8.3, insA = 134 * D, insY = -222, tmpM = new T.Matrix4(), tv = new V3();
+    path(v, null, { custom: function (out) {
+      var n = 0, k;
+      function put(x, y, z, local) {
+        tv.set(x, y, z); if (local) tv.applyMatrix4(radius.matrixWorld);
+        out[n * 3] = tv.x; out[n * 3 + 1] = tv.y; out[n * 3 + 2] = tv.z; n++;
+      }
+      tmpM.copy(radius.matrixWorld).invert();
+      tv.copy(guide).applyMatrix4(tmpM);
+      var gx = tv.x, gy = tv.y, gz = tv.z;
+      var dx = gx - wrapC[0], dz = gz - wrapC[1], d = Math.sqrt(dx * dx + dz * dz);
+      var al = Math.acos(Math.min(1, wrapR / d)), tau = Math.atan2(dz, dx) + al;
+      var w = (insA - tau) % (2 * PI); if (w < 0) w += 2 * PI; if (w > 1.5 * PI) w = 0;
+      var tot = wrapR * w + d * Math.sin(al), K = w > 0.05 ? 9 : 0;
+      put(wrapC[0] + (wrapR - 1.2) * Math.cos(insA), insY + 3, wrapC[1] + (wrapR - 1.2) * Math.sin(insA), true);
+      put(wrapC[0] + wrapR * Math.cos(insA), insY, wrapC[1] + wrapR * Math.sin(insA), true);
+      for (k = 1; k <= K; k++) {
+        var a = insA - w * k / K, y = insY + (gy - insY) * (wrapR * w * k / K) / tot;
+        put(wrapC[0] + wrapR * Math.cos(a), y, wrapC[1] + wrapR * Math.sin(a), true);
+      }
+      put(guide.x, guide.y, guide.z, false);
+      var b = v.bead.world; put(b.x, b.y, b.z, false);
+      return n;
+    } });
+    this.supView = v;
+
+    this._raw = new Float32Array(40 * 3); this._tmp = new Float32Array(80 * 3);
+    this._q = new T.Quaternion(); this._q2 = new T.Quaternion(); this._q3 = new T.Quaternion();
+    this._v = new V3(); this._a = new V3(); this._c = new V3(); this._n = new V3();
+    this.selected = -1;
+    this.level = new Uint8Array(sim.nT);      // 0 plain, 1 selected, 2 being moved
+    this.pale = pale;
+    // name tags: p is the anchor in its bone's frame, n (optional) the way that surface faces
+    this.labels = [
+      { text: 'Radius', seg: radius, p: new V3(24, -66, 0) }, { text: 'Ulna', seg: ulna, p: new V3(-26, -66, -5) },
+      { text: 'Radioulnar pivot', seg: ulna, p: new V3(-28, -22, -1) },
+      { text: 'Two carpal rows', seg: cp, p: new V3(21, -9, 0) },
+      { text: 'Saddle joint', seg: cd, p: new V3(THUMB.cmc[0] + 5, THUMB.cmc[1] - 1, THUMB.cmc[2]) },
+      { text: 'Knuckle (MCP)', seg: seg['little.mc'], p: new V3(-6, this.fingers[3].Lmc, 0) },
+      { text: 'Hinge (PIP)', seg: seg['little.pp'], p: new V3(-5, FDEF[3].L[0], 0) },
+      { text: 'Hinge (DIP)', seg: seg['index.mp'], p: new V3(4.5, FDEF[0].L[1], 0) },
+      { text: 'Carpal tunnel', seg: cd, p: new V3(-12.5, 7, 11.5), n: new V3(0, 0, 1) },
+      { text: 'Extensor retinaculum', seg: radius, p: new V3(17, -27, -13), n: new V3(0, 0, -1) },
+      { text: 'A2 pulley', seg: seg['index.pp'], p: new V3(6, FDEF[0].L[0] * 0.42, 4), n: new V3(0.3, 0, 1) }
+    ];
+    this.update();
+  }
+
+  // joint angles -> bone transforms
+  Hand.prototype.pose = function () {
+    var s = this.sim, th = s.theta, ix = s.ix, seg = this.seg, q = this._q, q2 = this._q2, q3 = this._q3, v = this._v;
+    var phi = th[ix.pron];
+    q.setFromAxisAngle(AXIS, -phi);
+    seg.radius.quaternion.copy(q);
+    v.copy(HR).applyQuaternion(q); seg.radius.position.copy(HR).sub(v);
+    q.setFromAxisAngle(AZ, -th[ix.wd] / 2); q2.setFromAxisAngle(AX, th[ix.wf] / 2); q.multiply(q2);
+    seg.carpProx.quaternion.copy(q); seg.carpDist.quaternion.copy(q);
+    for (var i = 0; i < 4; i++) {
+      var n = FINGERS[i], f = th[ix[n + '.mcpF']], a = th[ix[n + '.mcpA']];
+      var x = Math.min(1, Math.max(0, f / (80 * D))), fade = 1 - 0.75 * x * x * (3 - 2 * x);   // collateral ligaments tighten in flexion
+      if (i === 2) { q.setFromAxisAngle(AX, th[ix.cmc4]); seg[n + '.mc'].quaternion.copy(seg[n + '.mc'].userData.q0).multiply(q); }
+      if (i === 3) { q.setFromAxisAngle(AX, th[ix.cmc5]); seg[n + '.mc'].quaternion.copy(seg[n + '.mc'].userData.q0).multiply(q); }
+      q3.setFromAxisAngle(AZ, -a * fade);
+      q2.setFromAxisAngle(AX, f); seg[n + '.pp'].quaternion.copy(q3).multiply(q2);
+      for (var k = 0; k < 3; k++) {
+        q2.setFromAxisAngle(AX, f * (k + 1) / 4); seg[n + '.mcpW' + k].quaternion.copy(q3).multiply(q2);
+        seg[n + '.pipW' + k].quaternion.setFromAxisAngle(AX, th[ix[n + '.pip']] * (k + 1) / 4);
+      }
+      seg[n + '.mp'].quaternion.setFromAxisAngle(AX, th[ix[n + '.pip']]);
+      seg[n + '.dp'].quaternion.setFromAxisAngle(AX, th[ix[n + '.dip']]);
+      seg[n + '.dipW'].quaternion.setFromAxisAngle(AX, th[ix[n + '.dip']] / 2);
+    }
+    var tf = th[ix['thumb.cmcF']], ta = th[ix['thumb.cmcA']];
+    var roll = Math.min(62 * D, 1.0 * Math.max(0, ta) + 0.55 * Math.max(0, tf));   // the saddle turns the thumb to face the fingers
+    q.setFromAxisAngle(AZ, -ta); q2.setFromAxisAngle(AX, tf); q3.setFromAxisAngle(AY, -roll);
+    seg['thumb.mc'].quaternion.copy(seg['thumb.mc'].userData.q0).multiply(q).multiply(q2).multiply(q3);
+    seg['thumb.pp'].quaternion.setFromAxisAngle(AX, th[ix['thumb.mcp']]);
+    seg['thumb.mcpW'].quaternion.setFromAxisAngle(AX, th[ix['thumb.mcp']] / 2);
+    seg['thumb.dp'].quaternion.setFromAxisAngle(AX, th[ix['thumb.ip']]);
+    seg['thumb.ipW'].quaternion.setFromAxisAngle(AX, th[ix['thumb.ip']] / 2);
+  };
+
+  // gather the points of one path into raw[], dropping wrap points the tendon would lift off
+  Hand.prototype._gather = function (p, bead) {
+    var vias = p.vias, raw = this._raw, n = 0, v = this._v, a = this._a, c = this._c, nn = this._n, i, j;
+    for (i = 0; i < vias.length; i++) {
+      var w = vias[i];
+      if (w.bead) v.copy(bead.world);
+      else v.copy(w.p).applyMatrix4(w.seg.matrixWorld);
+      if (w.floor && n > 0) {
+        for (j = i + 1; j < vias.length && vias[j].floor; j++) { }
+        var nx = vias[j];
+        if (nx.bead) c.copy(bead.world); else c.copy(nx.p).applyMatrix4(nx.seg.matrixWorld);
+        a.set(raw[n * 3 - 3], raw[n * 3 - 2], raw[n * 3 - 1]);
+        c.sub(a);                                   // chord a -> next fixed point
+        var t = Math.min(1, Math.max(0, (v.x - a.x) * c.x + (v.y - a.y) * c.y + (v.z - a.z) * c.z) / (c.lengthSq() || 1));
+        a.addScaledVector(c, t);                    // closest point of the chord
+        nn.copy(w.floor).transformDirection(w.seg.matrixWorld);
+        if ((v.x - a.x) * nn.x + (v.y - a.y) * nn.y + (v.z - a.z) * nn.z <= 0) continue;   // the straight tendon already clears it
+      }
+      raw[n * 3] = v.x; raw[n * 3 + 1] = v.y; raw[n * 3 + 2] = v.z; n++;
+    }
+    return n;
+  };
+  function cut(src, n, dst) {       // one round of corner cutting on xyz triples
+    var m = 0, i, k;
+    dst[0] = src[0]; dst[1] = src[1]; dst[2] = src[2]; m = 1;
+    for (i = 0; i < n - 1; i++) {
+      for (k = 0; k < 3; k++) {
+        var a = src[i * 3 + k], b = src[i * 3 + 3 + k];
+        dst[m * 3 + k] = 0.75 * a + 0.25 * b; dst[m * 3 + 3 + k] = 0.25 * a + 0.75 * b;
+      }
+      m += 2;
+    }
+    for (k = 0; k < 3; k++) dst[m * 3 + k] = src[(n - 1) * 3 + k];
+    return m + 1;
+  }
+
+  Hand.prototype.update = function () {
+    var sim = this.sim, i, j;
+    this.pose();
+    this.rig.updateMatrixWorld(true);
+    for (i = 0; i < this.views.length; i++) {
+      var v = this.views[i]; if (!v) continue;
+      var t = sim.tendons[i], T_ = sim.tension[i], e = sim.excursion[i], b = v.bead;
+      var lvl = this.level[i];
+      if (b) {
+        var bs = BEAD_S[lvl], rs = RING_S[lvl];
+        b.pos.copy(b.p0).addScaledVector(b.u, e);
+        b.mesh.position.copy(b.pos); b.mesh.scale.set(bs, bs, bs);
+        b.ring.position.copy(b.pos).addScaledVector(b.u, 2.3 * bs + 3.7 * rs - 0.1); b.ring.scale.set(rs, rs, rs);
+        b.ring.material = lvl ? v.mat : this.matSteel;          // a highlighted ring takes its tendon's colour
+        b.halos[0].visible = b.halos[1].visible = lvl > 0;
+        if (lvl) b.halos[0].material = b.halos[1].material = this.matOut[lvl];
+        b.world.copy(b.pos).applyMatrix4(b.seg.matrixWorld);
+        b.ringWorld.copy(b.ring.position).applyMatrix4(b.seg.matrixWorld);
+      }
+      v.act = Math.max(0, Math.min(1, e / t.pmax));
+      for (j = 0; j < v.paths.length; j++) {
+        var p = v.paths[j], n;
+        if (p.custom) n = p.custom(this._raw); else n = this._gather(p, b);
+        n = cut(this._raw, n, this._tmp);
+        n = cut(this._tmp, n, p.tube.P);
+        p.tube.update(n, p.r0, p.belly, v.act, p.belly ? 1 + (TUBE_S[lvl] - 1) * 0.4 : TUBE_S[lvl]);
+        p.halo.visible = lvl > 0;
+        if (lvl) p.halo.material = this.matOut[lvl];
+      }
+      // slack tendons fade toward tendon white, loaded ones take their full colour; a highlighted one is always vivid
+      var load = Math.min(1, Math.pow(T_ / (0.3 * t.fmax), 0.6)), k = lvl ? 1 : 0.8 + 0.2 * load;
+      v.mat.color.copy(this.pale).lerp(v.base, k);
+      v.mat.emissive.copy(v.base).multiplyScalar(GLOW[lvl]);
+    }
+  };
+  var TUBE_S = [1, 1.3, 1.6], BEAD_S = [1, 1.25, 1.5], RING_S = [1, 1.45, 1.9], GLOW = [0, 0.3, 0.55];
+
+  // which tendons to pick out: `sel` lists the selected ones, `moving` those being pulled right now
+  Hand.prototype.highlight = function (sel, moving) {
+    if (typeof sel === 'number') sel = sel >= 0 ? [sel] : [];
+    this.selected = sel.length ? sel[sel.length - 1] : -1; this.level.fill(0);
+    for (var s = 0; s < sel.length; s++) this.level[sel[s]] = 1;
+    for (var i = 0; i < moving.length; i++) this.level[moving[i]] = 2;
+  };
+  // outline colour (a CSS colour string) and width, given how many millimetres one screen pixel covers
+  Hand.prototype.outline = function (css, mmPerPx) {
+    if (css) { this.matOut[1].color.set(css).convertSRGBToLinear(); this.matOut[2].color.copy(this.matOut[1].color); }
+    if (mmPerPx) {
+      this.matOut[1].userData.outline.value = Math.min(3, Math.max(0.35, 1.0 * mmPerPx));
+      this.matOut[2].userData.outline.value = Math.min(5, Math.max(0.6, 1.9 * mmPerPx));
+    }
+  };
+  Hand.HUES = HUES;
+  root.Hand = Hand;
+})(window);
+</script>
+<script>
+/* ------------------------------------------------------------------
+   The page: camera, pulling tendons in the 3D view, the cord deck, poses.
+------------------------------------------------------------------- */
+(function () {
+  'use strict';
+  var T = window.THREE, D = Math.PI / 180;
+  function $(s) { return document.querySelector(s); }
+  function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+  var canvas = $('#gl'), stage = $('#stage'), renderer = null;
+  try { if (T) renderer = new T.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true }); } catch (err) { renderer = null; }
+  if (!renderer) {
+    $('#app').hidden = true; $('#nogl').hidden = false;
+    if (!T) $('#nogl').textContent = 'The 3D library did not load. Check the connection and reload the page.';
+    return;
+  }
+
+  var GROUPS = [
+    { id: 'flex', tab: 'Flexors', name: 'Finger flexors' }, { id: 'ext', tab: 'Extensors', name: 'Extensors and intrinsics' },
+    { id: 'wrist', tab: 'Wrist', name: 'Wrist and forearm' }, { id: 'thumb', tab: 'Thumb', name: 'Thumb and spread' }
+  ];
+  var FING = ['index', 'middle', 'ring', 'little'];
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function start(saved) {
+    saved = saved || {};
+    var sim = new HandSim(), hand = new Hand(sim), nT = sim.nT, i;
+    var target = new Float64Array(nT), tau = new Float64Array(nT);
+    var state = { hold: true, link: false, multi: false, labels: false, sel: -1, pose: 'rest', tab: 'flex', view: 'palm' };
+    for (i = 0; i < nT; i++) tau[i] = 0.03;
+    if (saved.p && saved.p.length === nT) for (i = 0; i < nT; i++) { target[i] = clamp(+saved.p[i] || 0, 0, sim.tendons[i].pmax); sim.pull[i] = target[i]; }
+    ['hold', 'link', 'multi', 'labels'].forEach(function (k) { if (typeof saved[k] === 'boolean') state[k] = saved[k]; });
+    if (typeof saved.pose === 'string') state.pose = saved.pose;
+    if (saved.tab) state.tab = saved.tab;
+
+    // ---------- scene ----------
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.outputEncoding = T.sRGBEncoding;
+    renderer.setClearColor(0x000000, 0);
+    var scene = new T.Scene(), camera = new T.PerspectiveCamera(28, 1, 20, 6000);
+    scene.add(camera); scene.add(hand.rig);
+    scene.add(new T.HemisphereLight(0xeef7f2, 0x3c524c, 0.56));
+    var key = new T.DirectionalLight(0xfff1dc, 0.98); key.position.set(-0.6, 0.8, 1); camera.add(key); camera.add(key.target); key.target.position.set(0, 0, -1);
+    var fill = new T.DirectionalLight(0xdcecff, 0.14); fill.position.set(0.9, -0.2, 0.6); camera.add(fill); camera.add(fill.target); fill.target.position.set(0, 0, -1);
+    var rim = new T.DirectionalLight(0xffffff, 0.3); rim.position.set(0.3, 0.6, -1); camera.add(rim); camera.add(rim.target); rim.target.position.set(0, 0, -1);
+
+    var W = 1, H = 1, dirty = true, modelDirty = true, awake = true, paused = false;
+    var VIEWS = { palm: [-0.34, 0.1], back: [Math.PI + 0.34, 0.1], side: [Math.PI / 2, 0.06] };
+    var cam = { yaw: VIEWS.palm[0], pitch: VIEWS.palm[1], dist: 700, t: new T.Vector3(5, -4, 0), zoomed: false };
+    var camTween = null;
+    if (saved.cam) { cam.yaw = +saved.cam.yaw || cam.yaw; cam.pitch = +saved.cam.pitch || 0; if (saved.cam.dist) { cam.dist = +saved.cam.dist; cam.zoomed = true; } if (saved.cam.t) cam.t.fromArray(saved.cam.t); state.view = saved.cam.view || ''; }
+
+    function fitDist() {
+      var h = Math.tan(camera.fov * D / 2);
+      return Math.max(196 / h, 100 / (h * camera.aspect));
+    }
+    function placeCamera() {
+      var cp = Math.cos(cam.pitch);
+      camera.position.set(cam.t.x + cam.dist * Math.sin(cam.yaw) * cp, cam.t.y + cam.dist * Math.sin(cam.pitch), cam.t.z + cam.dist * Math.cos(cam.yaw) * cp);
+      camera.lookAt(cam.t); camera.updateMatrixWorld(true);
+    }
+    function resize() {
+      var w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return;
+      W = w; H = h; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+      if (!cam.zoomed) cam.dist = fitDist();
+      dirty = true;
+    }
+    function setView(name) {
+      var v = VIEWS[name]; if (!v) return;
+      state.view = name; cam.zoomed = false;
+      var to = { yaw: v[0], pitch: v[1], dist: fitDist(), t: new T.Vector3(5, -4, 0) };
+      var dy = to.yaw - cam.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+      camTween = { y0: cam.yaw, dy: dy, p0: cam.pitch, d0: cam.dist, t0: cam.t.clone(), to: to, s: 0, dur: reduce ? 0.001 : 0.45 };
+      markViews(); dirty = true;
+    }
+    function markViews() {
+      document.querySelectorAll('.seg button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.view === state.view ? 'true' : 'false'); });
+    }
+
+    // ---------- pulls ----------
+    function wake() { awake = true; }
+    var group = [];                      // the selected tendons in the order they were picked; the last one is the read-out's
+    var held = new Uint8Array(nT);       // tendons under someone's finger right now: picked out in the model and in the deck
+    function inGroup(j) { return group.indexOf(j) >= 0; }
+    function quadOf(i) {
+      var t = sim.tendons[i]; if (!t.quad) return [i];
+      return FING.map(function (f) { return sim.tix[(t.id.split('.')[0]) + '.' + f]; });
+    }
+    // what moves when tendon j is pulled: the whole selection if j is part of one, else its four fingers if linked, else itself
+    function movers(j) {
+      var m = group.length > 1 && inGroup(j) ? { ids: group.slice(), same: false }
+        : state.link && sim.tendons[j].quad ? { ids: quadOf(j), same: true } : { ids: [j], same: false };
+      m.j = j; m.v0 = m.ids.map(function (k) { return target[k]; });
+      return m;
+    }
+    function grab(j) { var m = movers(j); m.ids.forEach(function (k) { held[k]++; }); paintHeld(); return m; }
+    function drop(m) { if (!m || m.done) return; m.done = true; m.ids.forEach(function (k) { if (held[k] > 0) held[k]--; }); paintHeld(); }
+    function paintHeld() {
+      var moving = [];
+      for (var k = 0; k < nT; k++) { if (held[k]) moving.push(k); if (cords[k]) cords[k].el.classList.toggle('held', held[k] > 0); }
+      hand.highlight(group, moving); modelDirty = true;
+    }
+    // move a grabbed set by a fraction of travel, each from where it stood when grabbed, so their offsets survive hitting a stop
+    function moveBy(m, dFrac, quick) {
+      var f0 = m.v0[m.ids.indexOf(m.j)] / sim.tendons[m.j].pmax;
+      m.ids.forEach(function (k, n) {
+        var pm = sim.tendons[k].pmax;
+        target[k] = m.same ? clamp(f0 + dFrac, 0, 1) * pm : clamp(m.v0[n] + dFrac * pm, 0, pm);
+        tau[k] = quick ? 0.03 : 0.14;
+      });
+      if (state.pose) { state.pose = ''; markPoses(); }
+      wake();
+    }
+    function setPull(i, mm, quick) { moveBy(movers(i), (mm - target[i]) / sim.tendons[i].pmax, quick); }
+    function setAll(ids, frac) {
+      ids.forEach(function (k) { target[k] = frac * sim.tendons[k].pmax; tau[k] = 0.14; });
+      if (state.pose) { state.pose = ''; markPoses(); }
+      wake();
+    }
+    function letGo(ids) { ids.forEach(function (j) { target[j] = 0; tau[j] = 0.12; }); wake(); }
+    function applyPose(id) {
+      var P = null; HAND_POSES.forEach(function (p) { if (p.id === id) P = p; });
+      if (!P) return;
+      for (var j = 0; j < nT; j++) { target[j] = 0; tau[j] = reduce ? 0.001 : 0.16; }
+      Object.keys(P.pulls).forEach(function (k) {
+        var ids = k.slice(-2) === '.*' ? FING.map(function (f) { return k.slice(0, -1) + f; }) : [k];
+        ids.forEach(function (tid) { var j = sim.tix[tid]; target[j] = P.pulls[k] * sim.tendons[j].pmax; });
+      });
+      state.pose = id; markPoses();
+      select(-1);
+      infoText(P.name, P.note || '');
+      wake();
+    }
+    function markPoses() {
+      document.querySelectorAll('.chip').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.pose === state.pose ? 'true' : 'false'); });
+    }
+
+    // ---------- cord deck ----------
+    var cords = [], tabsEl = $('#tabs'), groupsEl = $('#groups');
+    function hex(n) { return '#' + ('000000' + n.toString(16)).slice(-6); }
+    GROUPS.forEach(function (g) {
+      var tab = el('button', 'tab', g.tab); tab.type = 'button'; tab.id = 'tab-' + g.id; tab.setAttribute('role', 'tab'); tab.setAttribute('aria-label', g.name); tab.dataset.g = g.id;
+      tab.addEventListener('click', function () { setTab(g.id); });
+      tabsEl.appendChild(tab);
+      var ge = el('div', 'group'); ge.id = 'grp-' + g.id; ge.setAttribute('role', 'tabpanel'); ge.setAttribute('aria-label', g.name);
+      ge.appendChild(el('h2', '', g.name));
+      var panel = el('div', 'panel'); ge.appendChild(panel); groupsEl.appendChild(ge);
+      var prev = null;
+      sim.tendons.forEach(function (t) {
+        if (t.group !== g.id) return;
+        var c = el('div', 'cord'); c.id = 'cord-' + t.id.replace('.', '-'); c.tabIndex = 0;
+        c.setAttribute('role', 'slider'); c.setAttribute('aria-orientation', 'vertical');
+        c.setAttribute('aria-label', t.latin + (t.quad ? ', ' + t.digit.toLowerCase() + ' finger' : '') + ', pull in millimetres');
+        c.setAttribute('aria-valuemin', '0'); c.setAttribute('aria-valuemax', String(t.pmax)); c.setAttribute('aria-valuenow', '0');
+        c.style.setProperty('--c', hex(hand.views[t.index].hex));
+        if (prev && prev.hue !== t.hue) c.classList.add('gap');
+        var track = el('div', 'track'); track.appendChild(el('div', 'thread')); track.appendChild(el('div', 'ring'));
+        var lab = el('div', 'lab'); lab.appendChild(el('b', '', t.abbr)); lab.appendChild(el('span', '', t.digit));
+        c.appendChild(track); c.appendChild(lab); panel.appendChild(c);
+        var rec = { el: c, track: track, i: t.index, v: -1, t: -1, mx: false, drag: null, lastTap: 0 };
+        cords[t.index] = rec; prev = t;
+        c.addEventListener('pointerdown', function (e) {
+          if (e.button > 0) return;
+          e.preventDefault(); hideHint();
+          try { c.setPointerCapture(e.pointerId); } catch (x) { }
+          if (rec.drag) drop(rec.drag.m);
+          var additive = e.shiftKey || e.ctrlKey || e.metaKey || state.multi, was = press(rec.i, additive);
+          rec.drag = { id: e.pointerId, y0: e.clientY, moved: false, travel: Math.max(20, track.clientHeight - 46), additive: additive, was: was, m: grab(rec.i) };
+        });
+        c.addEventListener('pointermove', function (e) {
+          var d = rec.drag; if (!d || d.id !== e.pointerId) return;
+          var dy = e.clientY - d.y0; if (Math.abs(dy) > 3) d.moved = true;
+          if (d.moved) moveBy(d.m, dy / d.travel, true);
+        });
+        function up(e) {
+          var d = rec.drag; if (!d || d.id !== e.pointerId) return;
+          rec.drag = null; drop(d.m);
+          if (d.moved) { if (!state.hold) letGo(d.m.ids); return; }
+          if (e.type !== 'pointerup') return;
+          if (d.additive) { if (d.was) removeFrom(rec.i); return; }      // a second Shift-click takes it out again
+          var now = performance.now();
+          if (now - rec.lastTap < 340) letGo(d.m.ids);                     // double tap lets go of everything that moves with it
+          rec.lastTap = now;
+        }
+        c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
+        c.addEventListener('keydown', function (e) {
+          var k = e.key;
+          if (k === ' ' || k === 'Enter') {       // choose it; with Shift or Group on, add it to or take it out of the selection
+            e.preventDefault();
+            if (e.shiftKey || state.multi) { if (inGroup(rec.i)) removeFrom(rec.i); else addTo(rec.i); } else select(rec.i);
+            return;
+          }
+          var step = k === 'ArrowDown' || k === 'ArrowRight' ? 1 : k === 'ArrowUp' || k === 'ArrowLeft' ? -1 : k === 'PageDown' ? 4 : k === 'PageUp' ? -4 : 0;
+          if (!step && k !== 'Home' && k !== 'End') return;
+          e.preventDefault(); press(rec.i, false);
+          if (rec.keyTimer) { clearTimeout(rec.keyTimer); drop(rec.keyM); }
+          var m = rec.keyM = grab(rec.i);                                   // stays lit for a moment after each key
+          if (step) moveBy(m, step / 20); else setAll(m.ids, k === 'End' ? 1 : 0);
+          rec.keyTimer = setTimeout(function () { rec.keyTimer = 0; drop(rec.keyM); }, 900);
+        });
+        c.addEventListener('focus', function () { if (c.matches(':focus-visible') && group.length <= 1) select(rec.i); });
+      });
+    });
+    function setTab(id) {
+      state.tab = id;
+      GROUPS.forEach(function (g) {
+        $('#grp-' + g.id).classList.toggle('on', g.id === id);
+        $('#tab-' + g.id).setAttribute('aria-selected', g.id === id ? 'true' : 'false');
+      });
+    }
+    function updateCords() {
+      for (var j = 0; j < nT; j++) {
+        var c = cords[j], t = sim.tendons[j];
+        var v = sim.pull[j] / t.pmax, tn = Math.min(1, sim.tension[j] / t.fmax), mx = sim.pull[j] > 0.5 && sim.tension[j] >= t.fmax * 0.985;
+        if (Math.abs(v - c.v) > 0.0015) { c.v = v; c.el.style.setProperty('--v', v.toFixed(4)); c.el.setAttribute('aria-valuenow', (v * t.pmax).toFixed(0)); }
+        if (Math.abs(tn - c.t) > 0.02) { c.t = tn; c.el.style.setProperty('--t', tn.toFixed(2)); }
+        if (mx !== c.mx) { c.mx = mx; c.el.classList.toggle('max', mx); }
+      }
+    }
+
+    // ---------- selection and read-out ----------
+    var infoName = $('#info-name'), infoNote = $('#info-note'), infoNum = $('#info-num'), infoSw = $('#info-sw');
+    function shortName(k) { var t = sim.tendons[k]; return t.quad ? t.abbr + ' ' + t.digit.toLowerCase() : t.abbr; }
+    function paintSel() {
+      for (var k = 0; k < nT; k++) cords[k].el.classList.toggle('sel', inGroup(k));
+      var n = group.length;
+      if (n > 1) {
+        infoSw.style.background = '';
+        infoText(n + ' tendons together', group.map(shortName).join(', ') + '. Drag any one of them and the rest move with it.');
+      } else if (n === 1) {
+        var t = sim.tendons[group[0]];
+        infoText(t.latin, t.note); infoSw.style.background = hex(hand.views[group[0]].hex); infoLive();
+      } else infoSw.style.background = '';
+      paintHeld();
+    }
+    function select(j) {                  // choose one tendon, or none with -1, and forget the rest
+      if (group.length === (j >= 0 ? 1 : 0) && state.sel === j) return;
+      group = j >= 0 ? [j] : []; state.sel = j;
+      if (j >= 0) setTab(sim.tendons[j].group);
+      paintSel();
+    }
+    function addTo(j) { if (!inGroup(j)) group.push(j); state.sel = j; setTab(sim.tendons[j].group); paintSel(); }
+    function removeFrom(j) {
+      var n = group.indexOf(j); if (n < 0) return;
+      group.splice(n, 1); state.sel = group.length ? group[group.length - 1] : -1;
+      paintSel(); if (!group.length) infoText(INTRO[0], INTRO[1]);
+    }
+    // a press on tendon j. With Shift, Ctrl, Cmd or Group on it joins the selection; otherwise it replaces the
+    // selection, unless it is already part of it. Returns whether it was selected before the press.
+    function press(j, additive) {
+      var was = inGroup(j);
+      if (!was) { if (additive) addTo(j); else select(j); }
+      else if (group.length > 1) setTab(sim.tendons[j].group);
+      return was;
+    }
+    var lastNum = '';
+    function infoLive() {
+      if (group.length !== 1) return;
+      var j = group[0], t = sim.tendons[j], e = sim.excursion[j];
+      var s = (e < -0.5 ? '\u2212' : '') + Math.abs(e).toFixed(0) + ' mm \u00b7 ' + sim.tension[j].toFixed(0) + ' N';
+      if (s === lastNum) return;
+      lastNum = s; infoNum.textContent = '';
+      infoNum.appendChild(el('b', '', t.quad ? t.abbr + ' \u00b7 ' + t.digit : t.abbr));
+      infoNum.appendChild(document.createTextNode(s));
+      infoNum.appendChild(el('small', '', 'travel \u00b7 tension'));
+    }
+    function fitNote() { infoNote.style.webkitLineClamp = infoName.offsetHeight > 30 ? '2' : ''; }
+    function infoText(name, note) { infoName.textContent = name; infoNote.textContent = note; infoNum.textContent = ''; lastNum = ''; fitNote(); }
+    var INTRO = ['Pull a cord', 'Each cord is one tendon. Drag its ring down and the joints it crosses follow, until ligaments and the other tendons stop them.'];
+
+    // ---------- poses and buttons ----------
+    var posesEl = $('#poses');
+    HAND_POSES.forEach(function (p) {
+      var b = el('button', 'chip', p.name); b.type = 'button'; b.dataset.pose = p.id; b.id = 'pose-' + p.id;
+      b.setAttribute('aria-pressed', 'false');
+      b.addEventListener('click', function () { hideHint(); applyPose(p.id); });
+      posesEl.appendChild(b);
+    });
+    $('#btn-release').addEventListener('click', function () { applyPose('rest'); });
+    document.querySelectorAll('.seg button').forEach(function (b) { b.addEventListener('click', function () { setView(b.dataset.view); }); });
+    function toggle(id, key, fn) {
+      var b = $(id);
+      function paint() { b.setAttribute('aria-pressed', state[key] ? 'true' : 'false'); }
+      b.addEventListener('click', function () { state[key] = !state[key]; paint(); if (fn) fn(); });
+      paint();
+    }
+    toggle('#tg-hold', 'hold', function () { if (!state.hold) { for (var j = 0; j < nT; j++) { target[j] = 0; tau[j] = 0.12; } state.pose = 'rest'; markPoses(); wake(); } });
+    toggle('#tg-link', 'link');
+    toggle('#tg-multi', 'multi', function () {
+      if (state.multi && group.length < 2) infoText('Pick several', 'Tap cords, rings or tendons to add them, then drag any one of them and they all move. Tap one again to take it out.');
+      else if (!state.multi && group.length < 2) { if (group.length) paintSel(); else infoText(INTRO[0], INTRO[1]); }
+    });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && group.length) { select(-1); infoText(INTRO[0], INTRO[1]); } });
+    toggle('#tg-labels', 'labels', showTags);
+
+    // ---------- labels on the model ----------
+    var tagsEl = $('#tags'), tags = hand.labels.map(function (L) {
+      var d = el('div', 'tag'); d.appendChild(el('span', '', L.text)); tagsEl.appendChild(d); return d;
+    });
+    function showTags() { tagsEl.hidden = !state.labels; dirty = true; }
+    var pv = new T.Vector3(), sp = { x: 0, y: 0, z: 0 };
+    function toScreen(v, out) {
+      pv.copy(v).project(camera);
+      out.x = (pv.x * 0.5 + 0.5) * W; out.y = (-pv.y * 0.5 + 0.5) * H; out.z = pv.z; return out;
+    }
+    var cdir = new T.Vector3(), nw = new T.Vector3(), mid = { x: 0, y: 0, z: 0 };
+    function updateTags() {
+      pv.setFromMatrixPosition(hand.seg.carpDist.matrixWorld); toScreen(pv, mid);     // tags hang outward from the wrist's midline
+      var midX = mid.x;
+      hand.labels.forEach(function (L, k) {
+        var d = tags[k];
+        pv.copy(L.p).applyMatrix4(L.seg.matrixWorld);
+        var facing = true;
+        if (L.n) { nw.copy(L.n).transformDirection(L.seg.matrixWorld); cdir.copy(camera.position).sub(pv); facing = nw.dot(cdir) > 0; }
+        toScreen(pv, sp);
+        var left = sp.x < midX;
+        d.classList.toggle('left', left);
+        d.style.transform = 'translate(' + sp.x.toFixed(1) + 'px,' + sp.y.toFixed(1) + 'px) translate(' + (left ? '-100%' : '0') + ',-50%)';
+        d.style.visibility = facing && sp.z < 1 && sp.x > 0 && sp.x < W && sp.y > 0 && sp.y < H ? 'visible' : 'hidden';
+      });
+    }
+
+    // ---------- pointer work in the 3D view ----------
+    var hintGone = false;
+    function hideHint() { if (!hintGone) { hintGone = true; $('#hint').classList.add('gone'); } }
+    function pickRing(x, y, tol) {
+      var best = -1, bd = tol;
+      hand.views.forEach(function (v, j) {
+        if (!v || !v.bead) return;
+        [v.bead.ringWorld, v.bead.world].forEach(function (w) {
+          toScreen(w, sp); if (sp.z > 1) return;
+          var d = Math.hypot(sp.x - x, sp.y - y); if (d < bd) { bd = d; best = j; }
+        });
+      });
+      return best;
+    }
+    // the tendon under the pointer: every tendon that passes within reach, nearest to the eye wins
+    function pickTendon(x, y, tol) {
+      var best = -1, bestZ = 9, near = -1, nearD = tol;
+      hand.views.forEach(function (v, j) {
+        if (!v) return;
+        var dMin = 1e9, zAt = 1;
+        v.paths.forEach(function (p) {
+          var P = p.tube.P, n = p.tube.n, ax = 0, ay = 0, az = 2, k;
+          for (k = 0; k < n; k++) {
+            pv.set(P[k * 3], P[k * 3 + 1], P[k * 3 + 2]); toScreen(pv, sp);
+            if (k > 0 && az < 1 && sp.z < 1) {
+              var ex = sp.x - ax, ey = sp.y - ay, L = ex * ex + ey * ey || 1;
+              var t = clamp(((x - ax) * ex + (y - ay) * ey) / L, 0, 1);
+              var d = Math.hypot(ax + ex * t - x, ay + ey * t - y);
+              if (d < dMin) { dMin = d; zAt = az + (sp.z - az) * t; }
+            }
+            ax = sp.x; ay = sp.y; az = sp.z;
+          }
+        });
+        if (dMin < tol * 0.55 && zAt < bestZ) { bestZ = zAt; best = j; }
+        if (dMin < nearD) { nearD = dMin; near = j; }
+      });
+      return best >= 0 ? best : near;
+    }
+    var pts = {}, nPts = 0, gest = null, s1 = { x: 0, y: 0, z: 0 }, s2 = { x: 0, y: 0, z: 0 }, wv = new T.Vector3();
+    function local(e) { var r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+    function startPinch() {
+      var k = Object.keys(pts), a = pts[k[0]], b = pts[k[1]];
+      gest = { type: 'pinch', d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, dist0: cam.dist };
+    }
+    function pan(dx, dy) {
+      var k = 2 * cam.dist * Math.tan(camera.fov * D / 2) / H;
+      wv.setFromMatrixColumn(camera.matrixWorld, 0); cam.t.addScaledVector(wv, -dx * k);
+      wv.setFromMatrixColumn(camera.matrixWorld, 1); cam.t.addScaledVector(wv, dy * k);
+      cam.zoomed = true; state.view = ''; markViews();
+    }
+    canvas.addEventListener('pointerdown', function (e) {
+      var p = local(e); hideHint(); camTween = null;
+      try { canvas.setPointerCapture(e.pointerId); } catch (x) { }
+      pts[e.pointerId] = { x: p.x, y: p.y }; nPts = Object.keys(pts).length;
+      if (nPts === 2) { if (gest && gest.m) drop(gest.m); startPinch(); return; }
+      if (nPts > 2) return;
+      var j = pickRing(p.x, p.y, e.pointerType === 'mouse' ? 13 : 24);
+      var additive = e.shiftKey || e.ctrlKey || e.metaKey || state.multi;
+      if (j >= 0) {
+        var b = hand.views[j].bead;
+        toScreen(b.ringWorld, s1);
+        wv.copy(b.u).transformDirection(b.seg.matrixWorld).multiplyScalar(10).add(b.ringWorld); toScreen(wv, s2);
+        var ax = s2.x - s1.x, ay = s2.y - s1.y, len = Math.hypot(ax, ay);
+        if (len < 2.5) { ax = 0; ay = 1; len = 15; }           // looking along the tendon: fall back to a downward drag
+        var was = press(j, additive);
+        gest = { type: 'pull', i: j, id: e.pointerId, x0: p.x, y0: p.y, ax: ax / len, ay: ay / len, ppm: len / 10, moved: false, t0: performance.now(), additive: additive, was: was, m: grab(j) };
+        canvas.classList.add('pulling');
+      } else {
+        gest = { type: (e.button === 2 || e.shiftKey) ? 'pan' : 'orbit', id: e.pointerId, x0: p.x, y0: p.y, moved: false, t0: performance.now(), touch: e.pointerType !== 'mouse', additive: additive };
+      }
+    });
+    canvas.addEventListener('pointermove', function (e) {
+      var q = pts[e.pointerId];
+      if (!q) {            // hovering with a mouse: show which rings can be grabbed
+        if (e.pointerType === 'mouse') { var h = local(e); canvas.style.cursor = pickRing(h.x, h.y, 13) >= 0 ? 'ns-resize' : ''; }
+        return;
+      }
+      var p = local(e), dx = p.x - q.x, dy = p.y - q.y; q.x = p.x; q.y = p.y;
+      if (!gest) return;
+      if (gest.type === 'pinch' && nPts >= 2) {
+        var k = Object.keys(pts), a = pts[k[0]], b = pts[k[1]];
+        var d = Math.hypot(a.x - b.x, a.y - b.y) || 1, mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+        cam.dist = clamp(gest.dist0 * gest.d0 / d, 120, 2400);
+        pan(mx - gest.mx, my - gest.my); gest.mx = mx; gest.my = my;
+        dirty = true; return;
+      }
+      if (gest.id !== e.pointerId) return;
+      if (Math.hypot(p.x - gest.x0, p.y - gest.y0) > 5) gest.moved = true;
+      if (gest.type === 'pull') {
+        if (gest.moved) moveBy(gest.m, ((p.x - gest.x0) * gest.ax + (p.y - gest.y0) * gest.ay) / gest.ppm / sim.tendons[gest.i].pmax, true);
+      } else if (gest.type === 'pan') { pan(dx, dy); dirty = true; }
+      else if (gest.moved) {
+        cam.yaw -= dx * 0.0085; cam.pitch = clamp(cam.pitch + dy * 0.0065, -1.4, 1.4);
+        if (state.view) { state.view = ''; markViews(); }
+        dirty = true;
+      }
+    });
+    function pointerEnd(e) {
+      var q = pts[e.pointerId]; if (!q) return;
+      delete pts[e.pointerId]; nPts = Object.keys(pts).length;
+      if (gest && gest.type === 'pinch') { gest = null; return; }
+      if (!gest || gest.id !== e.pointerId) return;
+      var g = gest; gest = null; canvas.classList.remove('pulling'); drop(g.m);
+      var quick = !g.moved && performance.now() - g.t0 < 400 && e.type === 'pointerup';
+      if (g.type === 'pull') {
+        if (g.moved) { if (!state.hold) letGo(g.m.ids); }
+        else if (quick && g.additive && g.was) removeFrom(g.i);
+      } else if (quick) {                  // a tap: choose the tendon under it, or add it to the selection
+        var j = pickTendon(q.x, q.y, g.touch ? 20 : 11);
+        if (j >= 0) { if (g.additive) { if (inGroup(j)) removeFrom(j); else addTo(j); } else select(j); }
+        else if (!g.additive) { select(-1); infoText(INTRO[0], INTRO[1]); }
+      }
+    }
+    canvas.addEventListener('pointerup', pointerEnd); canvas.addEventListener('pointercancel', pointerEnd);
+    canvas.addEventListener('wheel', function (e) {
+      e.preventDefault(); camTween = null;
+      cam.dist = clamp(cam.dist * Math.exp(e.deltaY * (e.deltaMode === 1 ? 0.04 : 0.0013)), 120, 2400); cam.zoomed = true; dirty = true;
+    }, { passive: false });
+    canvas.addEventListener('dblclick', function (e) { var p = local(e); if (pickRing(p.x, p.y, 16) < 0) setView(state.view || 'palm'); });
+    canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+    // ---------- frame loop: step the solver only while something is moving ----------
+    var last = 0;
+    function inkColour() { hand.outline(getComputedStyle(document.documentElement).getPropertyValue('--ink').trim() || '#0f2e2a', 0); dirty = true; }
+    function draw() {
+      placeCamera();
+      hand.outline('', 2 * cam.dist * Math.tan(camera.fov * D / 2) / H);      // keep the outline a steady width on screen
+      renderer.render(scene, camera);
+      if (state.labels) updateTags();
+      dirty = false;
+    }
+    function frame(now) {
+      requestAnimationFrame(frame);
+      var dt = clamp((now - last) / 1000, 0.001, 0.05); last = now;
+      if (paused) return;
+      if (camTween) {
+        var c = camTween; c.s = Math.min(1, c.s + dt / c.dur);
+        var k = c.s * c.s * (3 - 2 * c.s);
+        cam.yaw = c.y0 + c.dy * k; cam.pitch = c.p0 + (c.to.pitch - c.p0) * k; cam.dist = c.d0 + (c.to.dist - c.d0) * k;
+        cam.t.copy(c.t0).lerp(c.to.t, k);
+        if (c.s >= 1) camTween = null;
+        dirty = true;
+      }
+      var moving = false, j;
+      for (j = 0; j < nT; j++) {
+        var d = target[j] - sim.pull[j];
+        if (d === 0) continue;
+        if (Math.abs(d) > 0.01) sim.pull[j] += d * (1 - Math.exp(-dt / tau[j])); else sim.pull[j] = target[j];
+        moving = true;
+      }
+      if (moving) awake = true;
+      if (awake) {
+        sim.step(dt);
+        if (!moving && sim.moved < 3e-5) awake = false;
+        modelDirty = true; updateCords(); infoLive();
+      }
+      if (modelDirty) { hand.update(); modelDirty = false; dirty = true; }
+      if (dirty) draw();
+    }
+
+    // ---------- start ----------
+    if (window.ResizeObserver) new ResizeObserver(resize).observe(stage);
+    window.addEventListener('resize', resize);
+    inkColour();
+    if (window.matchMedia) { var mq = window.matchMedia('(prefers-color-scheme: dark)'); if (mq.addEventListener) mq.addEventListener('change', inkColour); }
+    if (window.MutationObserver) new MutationObserver(inkColour).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    resize(); setTab(state.tab); markViews(); markPoses(); showTags();
+    if (saved.g && saved.g.length) { saved.g.forEach(function (k) { if (k >= 0 && k < nT && !inGroup(k)) group.push(k); }); state.sel = group[group.length - 1]; paintSel(); }
+    if (saved.p) { sim.settle(); hand.update(); }
+    updateCords();
+    requestAnimationFrame(frame);
+
+    // keep the pose through a reload of the page
+    var hot = window.claude && window.claude.hot;
+    if (hot && hot.snapshot) hot.snapshot(function () {
+      return { p: Array.prototype.slice.call(target), g: group.slice(), hold: state.hold, link: state.link, multi: state.multi, labels: state.labels, pose: state.pose, tab: state.tab,
+        cam: { yaw: cam.yaw, pitch: cam.pitch, dist: cam.zoomed ? cam.dist : 0, t: cam.t.toArray(), view: state.view } };
+    });
+
+    // handle for checking the page from outside: settle instantly and draw one frame
+    window.handPuppet = {
+      sim: sim, hand: hand, cam: cam, pose: applyPose, view: setView, select: select, addTo: addTo, group: function () { return group.slice(); }, setPull: setPull, grab: grab, drop: drop,
+      pause: function (b) { paused = b; },
+      settle: function () {
+        for (var j = 0; j < nT; j++) sim.pull[j] = target[j];
+        sim.settle(); camTween = null;
+        if (state.view && VIEWS[state.view] && !cam.zoomed) { cam.yaw = VIEWS[state.view][0]; cam.pitch = VIEWS[state.view][1]; cam.dist = fitDist(); cam.t.set(5, -4, 0); }
+        hand.update(); updateCords(); infoLive(); draw(); awake = false;
+      }
+    };
+  }
+
+  var hot = window.claude && window.claude.hot;
+  if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
+})();
+</script>
+<script src="../../assets/count.js" defer></script>
+</body>
+</html>
